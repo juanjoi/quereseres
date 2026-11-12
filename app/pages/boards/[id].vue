@@ -1,0 +1,316 @@
+<script setup lang="ts">
+import { VueDraggable, type SortableEvent } from 'vue-draggable-plus'
+import { LIMITS, STATUSES, type Status, type Task } from '#shared/schemas'
+
+const route = useRoute()
+const store = useBoardView()
+const boards = useBoards()
+const sync = useSync()
+const toasts = useToasts()
+
+const id = computed(() => String(route.params.id))
+const loadError = ref<string | null>(null)
+const activeTab = ref<Status>('TODO')
+const dialog = ref<{ open: (task: Task) => void }>()
+
+const labelsById = computed(() => new Map(store.labels.value.map(l => [l.id, l])))
+const peopleById = computed(() => new Map(store.people.value.map(p => [p.id, p])))
+
+watch(id, async (value) => {
+  loadError.value = null
+  try {
+    await store.load(value)
+    if (!store.board.value?.archivedAt) boards.rememberBoard(value)
+  }
+  catch (error) {
+    store.clear()
+    loadError.value = errorMessage(error)
+  }
+}, { immediate: true })
+
+watch(sync.remoteChanges, () => {
+  if (!store.dragging.value) store.reload().catch(() => undefined)
+})
+
+useHead(() => ({ title: store.board.value ? `${store.board.value.title} · Quereseres` : 'Quereseres' }))
+
+// Rename (RF-03)
+const renaming = ref(false)
+const newTitle = ref('')
+const titleInput = ref<HTMLInputElement>()
+
+async function startRename() {
+  if (store.readonlyBoard.value || !store.board.value) return
+  newTitle.value = store.board.value.title
+  renaming.value = true
+  await nextTick()
+  titleInput.value?.select()
+}
+
+async function rename() {
+  if (!renaming.value) return
+  renaming.value = false
+  const value = newTitle.value.trim()
+  if (value && value !== store.board.value?.title) await store.updateBoard({ title: value })
+}
+
+// Archive (RF-04)
+async function archive() {
+  if (!confirm('¿Archivar este panel? Desaparece de la lista, pero se puede recuperar desde «Paneles archivados».')) return
+  const updated = await store.updateBoard({ archived: true })
+  if (updated) {
+    toasts.show('Panel archivado.')
+    await navigateTo('/', { replace: true })
+  }
+}
+
+async function unarchive() {
+  const updated = await store.updateBoard({ archived: false })
+  if (updated) toasts.show('Panel recuperado.')
+}
+
+// Filters (RF-33, RF-42)
+function toggleFilter(list: string[], value: string) {
+  const index = list.indexOf(value)
+  if (index === -1) list.push(value)
+  else list.splice(index, 1)
+}
+
+// On phones, dropping a card on a column tab moves it there (RNF-01).
+const sinks = reactive<Record<Status, Task[]>>({ TODO: [], IN_PROGRESS: [], DONE: [] })
+
+function dropOnTab(status: Status, event: SortableEvent) {
+  sinks[status] = []
+  const taskId = (event.item as HTMLElement).dataset.id
+  if (taskId) {
+    void store.moveTask(taskId, status)
+    toasts.show(`Movida a ${STATUS_NAMES[status]}.`)
+  }
+}
+</script>
+
+<template>
+  <div
+    v-if="loadError"
+    class="page"
+  >
+    <p class="empty">
+      {{ loadError }}
+    </p>
+    <NuxtLink
+      to="/"
+      class="btn"
+    >
+      Volver al inicio
+    </NuxtLink>
+  </div>
+
+  <div
+    v-else-if="store.board.value"
+    class="board"
+  >
+    <div
+      v-if="store.board.value.archivedAt"
+      class="archived"
+      role="status"
+    >
+      <span>Panel archivado: solo lectura.</span>
+      <button
+        class="btn"
+        @click="unarchive"
+      >
+        Desarchivar
+      </button>
+    </div>
+
+    <header class="board-head">
+      <form
+        v-if="renaming"
+        class="rename"
+        @submit.prevent="rename"
+      >
+        <label
+          class="visually-hidden"
+          for="board-title"
+        >Título del panel</label>
+        <input
+          id="board-title"
+          ref="titleInput"
+          v-model="newTitle"
+          class="input"
+          :maxlength="LIMITS.boardTitle"
+          @blur="rename"
+          @keydown.esc="renaming = false"
+        >
+      </form>
+      <h1
+        v-else
+        class="board-title"
+      >
+        <button
+          class="title-button"
+          :disabled="store.readonlyBoard.value"
+          :title="store.readonlyBoard.value ? undefined : 'Cambiar el título'"
+          @click="startRename"
+        >
+          {{ store.board.value.title }}
+        </button>
+      </h1>
+
+      <div
+        v-if="store.labels.value.length || store.people.value.length"
+        class="filters"
+        role="group"
+        aria-label="Filtrar tareas"
+      >
+        <button
+          v-for="label in store.labels.value"
+          :key="label.id"
+          class="chip"
+          :style="colorStyle(label.color)"
+          :aria-pressed="store.filters.labelIds.includes(label.id)"
+          @click="toggleFilter(store.filters.labelIds, label.id)"
+        >
+          {{ label.name }}
+        </button>
+        <button
+          v-for="person in store.people.value"
+          :key="person.id"
+          class="chip"
+          :style="colorStyle(person.color)"
+          :aria-pressed="store.filters.personIds.includes(person.id)"
+          @click="toggleFilter(store.filters.personIds, person.id)"
+        >
+          {{ person.name }}
+        </button>
+      </div>
+
+      <button
+        v-if="!store.readonlyBoard.value"
+        class="btn btn-ghost archive"
+        @click="archive"
+      >
+        Archivar
+      </button>
+    </header>
+
+    <div
+      class="tabs"
+      role="tablist"
+      aria-label="Columnas"
+    >
+      <VueDraggable
+        v-for="status in STATUSES"
+        :key="status"
+        v-model="sinks[status]"
+        class="tab-sink"
+        draggable=".sink-item"
+        :group="{ name: 'tasks', pull: false, put: true }"
+        :sort="false"
+        :disabled="store.readonlyBoard.value"
+        @add="dropOnTab(status, $event)"
+      >
+        <button
+          role="tab"
+          class="tab"
+          :aria-selected="activeTab === status"
+          @click="activeTab = status"
+        >
+          {{ STATUS_NAMES[status] }}
+          <span class="count">{{ store.columns.value[status].length }}</span>
+        </button>
+      </VueDraggable>
+    </div>
+
+    <div class="columns">
+      <KanbanColumn
+        v-for="status in STATUSES"
+        :key="status"
+        :class="{ active: activeTab === status }"
+        :status="status"
+        :tasks="store.columns.value[status]"
+        :labels="labelsById"
+        :people="peopleById"
+        :readonly="store.readonlyBoard.value"
+        @open="dialog?.open($event)"
+      />
+    </div>
+
+    <TaskDialog
+      ref="dialog"
+      :labels="store.labels.value"
+      :people="store.people.value"
+      :readonly="store.readonlyBoard.value"
+    />
+  </div>
+
+  <p
+    v-else
+    class="empty"
+  >
+    Cargando…
+  </p>
+</template>
+
+<style scoped>
+.board { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; flex: 1; min-height: 0; }
+.archived {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 1rem; border-radius: var(--radius);
+  background: var(--amber-bg); color: var(--amber-fg);
+}
+.board-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.board-title { font-size: 1.3rem; }
+.title-button {
+  border: 0; background: transparent; font-weight: 700; padding: 0.25rem 0.5rem;
+  border-radius: 8px; cursor: pointer; text-align: left; min-height: var(--tap);
+}
+.title-button:not(:disabled):hover { background: var(--surface-2); }
+.title-button:disabled { cursor: default; color: inherit; }
+.rename { flex: 1; max-width: 24rem; }
+.filters { display: flex; gap: 0.35rem; flex-wrap: wrap; flex: 1; }
+.archive { margin-left: auto; color: var(--text-muted); }
+
+.tabs { display: none; }
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+
+/* Phones in portrait: one column at a time, chosen with tabs. */
+@media (max-width: 720px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.25rem;
+    position: sticky;
+    top: calc(var(--tap) + 0.5rem + env(safe-area-inset-top));
+    z-index: 10;
+    background: var(--bg);
+    padding: 0.25rem 0;
+  }
+  .tab-sink { display: grid; }
+  .tab-sink > :not(.tab) { display: none; }
+  .tab {
+    display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+    min-height: var(--tap); border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--surface); font-weight: 600; cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .tab-sink:has(.ghost) .tab, .tab-sink.sortable-over .tab { outline: 3px dashed var(--accent); }
+  .count { font-size: 0.75rem; opacity: 0.8; }
+  .columns { grid-template-columns: 1fr; }
+  .columns > :not(.active) { display: none; }
+  .columns :deep(.column-title) { display: none; }
+  .board-title { flex: 1; min-width: 0; }
+  .filters {
+    order: 3;
+    flex: 0 0 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+</style>

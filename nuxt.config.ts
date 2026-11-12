@@ -31,6 +31,13 @@ export default defineNuxtConfig({
   },
   compatibilityDate: '2026-11-01',
 
+  // The SPA shell is prerendered so the service worker can serve it offline.
+  nitro: {
+    prerender: {
+      routes: ['/'],
+    },
+  },
+
   typescript: {
     strict: true,
   },
@@ -67,7 +74,10 @@ export default defineNuxtConfig({
       runtimeCaching: [
         {
           // Read-only offline mode (RNF-12): last known API responses.
-          urlPattern: ({ url, request }) => url.pathname.startsWith('/api/') && request.method === 'GET',
+          // `/api/changes` is left out: it is how the app notices it is offline.
+          urlPattern: ({ url, request }) => request.method === 'GET'
+            && url.pathname.startsWith('/api/')
+            && !['/api/changes', '/api/export'].includes(url.pathname),
           handler: 'NetworkFirst',
           options: {
             cacheName: 'api',

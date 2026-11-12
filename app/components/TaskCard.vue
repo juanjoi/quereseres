@@ -1,0 +1,163 @@
+<script setup lang="ts">
+import { STATUSES, type Label, type Person, type Task } from '#shared/schemas'
+
+const props = defineProps<{
+  task: Task
+  labels: Map<string, Label>
+  people: Map<string, Person>
+  readonly: boolean
+  first: boolean
+  last: boolean
+}>()
+const emit = defineEmits<{ open: [] }>()
+
+const store = useBoardView()
+const menuId = computed(() => `menu-${props.task.id}`)
+const menu = ref<HTMLElement>()
+const pending = computed(() => props.task.id.startsWith('tmp-'))
+
+const taskLabels = computed(() => props.task.labelIds.map(id => props.labels.get(id)).filter(l => l !== undefined))
+const taskPeople = computed(() => props.task.personIds.map(id => props.people.get(id)).filter(p => p !== undefined))
+
+function act(action: () => unknown) {
+  menu.value?.hidePopover()
+  void action()
+}
+</script>
+
+<template>
+  <article
+    class="card"
+    :class="{ pending }"
+    :data-id="task.id"
+  >
+    <button
+      class="card-main"
+      :aria-label="`${task.title}. Abrir detalle`"
+      @click="emit('open')"
+    >
+      <span class="title">{{ task.title }}</span>
+      <span
+        v-if="taskLabels.length || taskPeople.length"
+        class="meta"
+      >
+        <span class="labels">
+          <LabelChip
+            v-for="label in taskLabels"
+            :key="label.id"
+            :label="label"
+          />
+        </span>
+        <span class="people">
+          <PersonAvatar
+            v-for="person in taskPeople"
+            :key="person.id"
+            :person="person"
+          />
+        </span>
+      </span>
+    </button>
+    <template v-if="!readonly && !pending">
+      <button
+        class="btn btn-ghost btn-icon card-menu"
+        :popovertarget="menuId"
+        :aria-label="`Acciones de «${task.title}»`"
+      >
+        <span aria-hidden="true">⋮</span>
+      </button>
+      <div
+        :id="menuId"
+        ref="menu"
+        popover
+        class="popover"
+      >
+        <p class="popover-title">
+          {{ task.title }}
+        </p>
+        <template
+          v-for="status in STATUSES"
+          :key="status"
+        >
+          <button
+            v-if="status !== task.status"
+            class="btn btn-ghost"
+            @click="act(() => store.moveTask(task.id, status))"
+          >
+            Mover a {{ STATUS_NAMES[status] }}
+          </button>
+        </template>
+        <template v-if="task.status !== 'DONE'">
+          <button
+            class="btn btn-ghost"
+            :disabled="first"
+            @click="act(() => store.shiftTask(task, -1))"
+          >
+            Subir
+          </button>
+          <button
+            class="btn btn-ghost"
+            :disabled="last"
+            @click="act(() => store.shiftTask(task, 1))"
+          >
+            Bajar
+          </button>
+        </template>
+        <button
+          class="btn btn-ghost btn-danger"
+          @click="act(() => store.deleteTask(task))"
+        >
+          Eliminar
+        </button>
+      </div>
+    </template>
+  </article>
+</template>
+
+<style scoped>
+.card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.card.pending { opacity: 0.6; }
+.card-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.6rem 0.25rem 0.6rem 0.75rem;
+  min-height: var(--tap);
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+.title { overflow-wrap: anywhere; }
+.meta { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.labels { display: flex; flex-wrap: wrap; gap: 0.25rem; min-width: 0; }
+.people { display: flex; flex: none; }
+.people > * + * { margin-left: -0.4rem; }
+.card-menu { flex: none; color: var(--text-muted); }
+.popover {
+  margin: auto;
+  padding: 0.5rem;
+  min-width: min(18rem, calc(100vw - 2rem));
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.3);
+}
+.popover:popover-open { display: grid; gap: 0.25rem; }
+.popover::backdrop { background: rgb(15 23 42 / 0.35); }
+.popover .btn { justify-content: flex-start; }
+.popover-title { margin: 0.25rem 0.75rem 0.5rem; font-weight: 600; overflow-wrap: anywhere; }
+</style>

@@ -4,6 +4,9 @@ const PURGE_INTERVAL_MS = 6 * 60 * 60 * 1000
 
 /** Opens the storage at startup and purges the trash periodically (RF-55). */
 export default defineNitroPlugin((nitroApp) => {
+  // Prerendering the SPA shell at build time needs no data.
+  if (import.meta.prerender) return
+
   const days = Number(useRuntimeConfig().trashRetentionDays)
   if (!Number.isFinite(days) || days <= 0) {
     throw new Error(`Invalid trash retention: ${useRuntimeConfig().trashRetentionDays}`)
