@@ -1,0 +1,60 @@
+# Decisiones
+
+## Decidido
+
+| Decisión | Porqué |
+| --- | --- |
+| Nombre: **Quereseres** | Los quehaceres de casa, dicho como se dice en casa. Se descartaron `kanban`, que describe la forma y no el propósito, y los nombres con el prefijo `domo-`, que atan una aplicación familiar al servidor domótico |
+| Tres columnas fijas: *Por hacer*, *En curso* y *Hecho* | Cubren las tareas de casa y simplifican el modelo y la interfaz |
+| Frontend SPA instalable como PWA y backend con API REST | Uso principal desde el móvil, como una aplicación más |
+| Un solo contenedor que sirve API y frontend | Un despliegue, sin CORS y con poco consumo |
+| Primero un fichero JSON en un volumen, detrás de una interfaz de almacenamiento | Arrancar sin depender de una base de datos; cambiarla después sin tocar la API |
+| Historial de eventos por tarea, solo de añadir | Saber cuándo se creó y cuándo cambió de estado; da pie a estadísticas |
+| Borrado lógico con papelera | Recuperar lo borrado por error, frecuente en un móvil |
+| Personas sin cuenta de usuario | El servidor no tiene inicio de sesión; asignar no necesita contraseñas |
+| Nuxt con TypeScript para frontend y backend | Ver [Tecnología](#tecnología) |
+
+## Tecnología
+
+**Nuxt** (Vue) con TypeScript para todo: el frontend son sus páginas y componentes, y el backend, sus rutas de servidor (Nitro). Un solo proyecto, un solo lenguaje y un solo contenedor.
+
+- **Por qué:** es el framework más cómodo para quien lo desarrolla. Frontend y backend comparten los tipos y las validaciones del [modelo de datos](modelo-datos.md), y la API vive en el mismo proyecto.
+- **SPA, sin renderizado en el servidor** (`ssr: false`). Es una aplicación privada que no necesita SEO, y así el servidor solo atiende la API y entrega ficheros estáticos. Nuxt responde con la aplicación a cualquier ruta que no sea de la API.
+- **Rutas de la API** en `server/api/`, una por fichero y método (`paneles/index.get.ts`, `tareas/[id]/mover.post.ts`). La comprobación de `Content-Type` y `Origin` (RNF-42) va en un *middleware* de servidor.
+- **Validación con Zod.** Los mismos esquemas validan los formularios y las peticiones a la API, y de ellos salen los tipos.
+- **PWA con `@vite-pwa/nuxt`**, que genera el manifiesto y el *service worker*.
+- **Arrastre con `vue-draggable-plus`**, componente de Vue sobre SortableJS. Maneja ratón, dedo y lápiz, la pulsación larga en táctil, el desplazamiento automático y mover entre listas. Escribirlo a mano tiene muchos casos raros en táctil.
+- **Almacenamiento propio en `server/`**, detrás de una interfaz: primero el fichero JSON con escritura atómica y un solo escritor (RNF-22). No se usa `useStorage` de Nitro, porque guarda cada clave por separado y no garantiza esas escrituras. Para la base de datos, **Drizzle ORM**, que admite SQLite y PostgreSQL con el mismo código.
+- **Imagen Docker** sobre Node en Alpine, con la salida compilada de Nuxt (`.output/`), que no necesita `node_modules` en ejecución.
+
+A cambio, ocupa más memoria que un binario de Go (del orden de 50–90 MB frente a 10–20 MB). Es asumible en el servidor.
+
+| Alternativa | Por qué no |
+| --- | --- |
+| Backend en Go y frontend aparte | Más ligero y como `domo-board`, pero dos lenguajes y dos proyectos |
+| Svelte con Vite | Algo más ligero, pero obliga a aprenderlo y deja el backend aparte |
+| Nuxt con renderizado en el servidor | Más complejo y sin ventaja para una aplicación privada |
+
+## Pendiente
+
+### Base de datos
+
+Para el almacenamiento definitivo hay dos caminos:
+
+- **PostgreSQL compartido** del servidor, cuando esté en marcha. Se reutiliza lo que ya hay y entra en sus copias.
+- **SQLite** en el mismo volumen. Sin servidor aparte ni red, y con transacciones. Encaja con el criterio del servidor de que lo embebido se queda embebido, y con el volumen de datos de esta aplicación sobra.
+
+**Recomendación:** empezar con el fichero JSON y decidir al cambiar. Si la aplicación no se va a relacionar con datos de otras, SQLite es lo más simple; PostgreSQL tiene sentido si se quiere consultar desde otros servicios.
+
+### HTTPS
+
+La PWA instalable de verdad (RNF-11) y las notificaciones push necesitan HTTPS. Hoy el servidor va por HTTP, así que esta aplicación depende de esa decisión del sistema. Mientras tanto, la aplicación funciona en el navegador y se puede añadir a la pantalla de inicio como acceso directo, pero sin *service worker* ni modo sin conexión.
+
+### Requisitos marcados como propuesta
+
+Confirmar o descartar los requisitos **(propuesta)** de [requisitos](requisitos.md). Los que más cambian el diseño:
+
+- **RF-14** Permitir mover hacia atrás y saltar columnas.
+- **RF-31** Etiquetas comunes a todos los paneles, o propias de cada uno.
+- **RF-04** Archivar paneles antes de borrarlos.
+- **RF-55** Purga automática de la papelera y su plazo.
