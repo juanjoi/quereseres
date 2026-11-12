@@ -1,6 +1,6 @@
 # Requisitos
 
-Los marcados como **(propuesta)** no salen de la idea inicial: se añaden porque este tipo de aplicación suele necesitarlos y están pendientes de confirmar en [decisiones](decisiones.md).
+Los marcados como **(propuesta)** no salen de la idea inicial: se añaden porque este tipo de aplicación suele necesitarlos. Se toman como punto de partida y se pueden ajustar al programar (ver [decisiones](decisiones.md#requisitos-marcados-como-propuesta)).
 
 ## Alcance
 
@@ -25,7 +25,7 @@ Gestionar las tareas pendientes de casa en tableros kanban. La usa la familia de
 - **RF-01** En la parte superior se ve la lista de paneles y la opción de añadir uno nuevo. Al elegir uno se abre su tablero.
 - **RF-02** Crear un panel pide solo el título. Se guarda su fecha de creación y la de su última modificación.
 - **RF-03** Se puede cambiar el título de un panel.
-- **RF-04** **(propuesta)** Se puede archivar un panel: desaparece de la lista sin perder sus tareas y se puede recuperar. El borrado definitivo solo se permite sobre un panel archivado y pide confirmación.
+- **RF-04** Se puede archivar un panel: desaparece de la lista sin perder sus tareas y se puede recuperar. El borrado definitivo solo se permite sobre un panel archivado y pide confirmación.
 - **RF-05** **(propuesta)** La aplicación recuerda en cada dispositivo el último panel abierto y lo abre al entrar.
 
 ### Tareas
@@ -68,7 +68,7 @@ Gestionar las tareas pendientes de casa en tableros kanban. La usa la familia de
 - **RF-52** La papelera lista las tareas eliminadas con su panel de origen y la fecha de eliminación.
 - **RF-53** Una tarea de la papelera se puede restaurar: vuelve a su panel y a la columna en la que estaba, con su historial. Si su panel ya no existe, se pide a cuál llevarla.
 - **RF-54** **(propuesta)** Desde la papelera se puede borrar definitivamente una tarea o vaciarla entera, con confirmación. El borrado definitivo elimina también su historial.
-- **RF-55** **(propuesta)** Las tareas que llevan más de 30 días en la papelera se borran solas. El plazo se configura.
+- **RF-55** Las tareas que llevan más de 30 días en la papelera se borran solas. El plazo se configura.
 
 ### Varios dispositivos
 

@@ -13,6 +13,8 @@
 | Borrado lógico con papelera | Recuperar lo borrado por error, frecuente en un móvil |
 | Las tareas se pueden mover a cualquier columna, también hacia atrás (RF-14) | Reabrir una tarea hecha o devolverla a *Por hacer* es habitual en casa; el historial deja constancia de cada movimiento |
 | Etiquetas comunes a todos los paneles (RF-31) | Las mismas etiquetas, como *compra* o *urgente*, sirven en cualquier panel, se gestionan en un solo sitio y permiten filtrar igual en todos |
+| Los paneles se archivan antes de poder borrarlos (RF-04) | Un panel acumula muchas tareas e historial: archivarlo lo quita de en medio sin riesgo, y el borrado definitivo queda como un segundo paso deliberado |
+| La papelera se vacía sola a los 30 días, plazo configurable (RF-55) | Da margen de sobra para recuperar un borrado por error sin que la papelera crezca para siempre |
 | Personas sin cuenta de usuario | El servidor no tiene inicio de sesión; asignar no necesita contraseñas |
 | Nuxt con TypeScript para frontend y backend | Ver [Tecnología](#tecnología) |
 
@@ -54,7 +56,4 @@ La PWA instalable de verdad (RNF-11) y las notificaciones push necesitan HTTPS. 
 
 ### Requisitos marcados como propuesta
 
-Confirmar o descartar los requisitos **(propuesta)** de [requisitos](requisitos.md). Los que más cambian el diseño:
-
-- **RF-04** Archivar paneles antes de borrarlos.
-- **RF-55** Purga automática de la papelera y su plazo.
+Los requisitos que más cambiaban el diseño (RF-04, RF-14, RF-31 y RF-55) ya están decididos. Los demás **(propuesta)** de [requisitos](requisitos.md) son detalles de la interfaz y del comportamiento: se toman como punto de partida y se confirman o ajustan al programar, quitando la marca cuando quedan fijados.

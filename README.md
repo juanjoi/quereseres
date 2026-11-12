@@ -21,7 +21,7 @@ Aplicación sencilla y rápida para llevar las tareas pendientes de casa en tabl
 | [Requisitos](docs/requisitos.md) | Qué debe hacer la aplicación y con qué calidad |
 | [Modelo de datos](docs/modelo-datos.md) | Paneles, tareas, etiquetas, personas, historial y el fichero JSON |
 | [API](docs/api.md) | Borrador de la API REST |
-| [Decisiones](docs/decisiones.md) | Lo decidido, lo pendiente y la tecnología propuesta |
+| [Decisiones](docs/decisiones.md) | Lo decidido, lo pendiente y la tecnología elegida |
 
 ## Arquitectura
 
