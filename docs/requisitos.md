@@ -8,6 +8,8 @@ Gestionar las tareas pendientes de casa en tableros kanban. La usa la familia de
 
 ## Conceptos
 
+En el código y la API se usan sus nombres en inglés, recogidos en el [glosario](modelo-datos.md#glosario).
+
 | Concepto | Qué es |
 | --- | --- |
 | Panel | Un tablero con título y fecha de creación. Hay varios, por ejemplo *Casa*, *Jardín* o *Mudanza* |
@@ -25,7 +27,7 @@ Gestionar las tareas pendientes de casa en tableros kanban. La usa la familia de
 - **RF-01** En la parte superior se ve la lista de paneles y la opción de añadir uno nuevo. Al elegir uno se abre su tablero.
 - **RF-02** Crear un panel pide solo el título. Se guarda su fecha de creación y la de su última modificación.
 - **RF-03** Se puede cambiar el título de un panel.
-- **RF-04** Se puede archivar un panel: desaparece de la lista sin perder sus tareas y se puede recuperar. El borrado definitivo solo se permite sobre un panel archivado y pide confirmación.
+- **RF-04** Se puede archivar un panel: desaparece de la lista sin perder sus tareas y se puede recuperar. Los archivados se consultan en solo lectura desde el menú. El borrado definitivo solo se permite sobre un panel archivado, pide confirmación y borra también sus tareas de la papelera.
 - **RF-05** **(propuesta)** La aplicación recuerda en cada dispositivo el último panel abierto y lo abre al entrar.
 
 ### Tareas
@@ -35,10 +37,10 @@ Gestionar las tareas pendientes de casa en tableros kanban. La usa la familia de
 - **RF-12** Se puede editar el título, las etiquetas y las personas de una tarea.
 - **RF-13** Una tarea cambia de estado arrastrando su tarjeta a otra columna. El flujo normal es *Por hacer* → *En curso* → *Hecho*.
 - **RF-14** También se puede mover hacia atrás, por ejemplo para reabrir una tarea hecha, y saltar columnas. Cada movimiento queda en el historial.
-- **RF-15** **(propuesta)** Dentro de una columna, las tarjetas se pueden reordenar arrastrando para marcar prioridad. El orden se guarda.
-- **RF-16** **(propuesta)** Alternativa al arrastre: desde la tarjeta se puede mover a otra columna con un menú o un botón. Necesario para usarla con teclado o lector de pantalla, y cómodo en un móvil pequeño.
+- **RF-15** En *Por hacer* y *En curso*, las tarjetas se pueden reordenar arrastrando para marcar prioridad. El orden se guarda. Una tarea que llega a estas columnas sin arrastrarla se pone al final.
+- **RF-16** Alternativa al arrastre: desde la tarjeta se puede mover a otra columna con un menú o un botón. Necesario para usarla con teclado o lector de pantalla, y cómodo en un móvil pequeño.
 - **RF-17** La tarjeta muestra el título, las etiquetas con su color y las personas asignadas (iniciales o avatar con color).
-- **RF-18** **(propuesta)** La columna *Hecho* crece sin parar: por defecto muestra las tareas terminadas en los últimos 14 días y un enlace para ver el resto.
+- **RF-18** La columna *Hecho* se ordena por fecha de llegada, la más reciente arriba. Como crece sin parar, por defecto muestra las tareas terminadas en los últimos 14 días y un enlace para ver el resto.
 
 ### Historial
 
@@ -51,14 +53,14 @@ Gestionar las tareas pendientes de casa en tableros kanban. La usa la familia de
 ### Etiquetas
 
 - **RF-30** Una tarea puede tener varias etiquetas.
-- **RF-31** Las etiquetas son comunes a todos los paneles, con nombre y color. Se crean al escribirlas en una tarea si no existen.
+- **RF-31** Las etiquetas son comunes a todos los paneles, con nombre y color. Se crean al escribirlas en una tarea si no existen, con el color menos usado de la paleta.
 - **RF-32** **(propuesta)** Se pueden renombrar, cambiar de color y eliminar. Eliminar una etiqueta la quita de todas las tareas.
 - **RF-33** **(propuesta)** El tablero se puede filtrar por etiqueta.
 
 ### Personas
 
 - **RF-40** Una tarea puede tener varias personas asignadas, o ninguna.
-- **RF-41** **(propuesta)** Hay una lista de personas de casa, con nombre y color, que se gestiona desde la aplicación. No son cuentas de usuario.
+- **RF-41** Hay una lista de personas de casa, con nombre y color, que se gestiona desde su pantalla de la aplicación. No son cuentas de usuario y no se crean al escribirlas en una tarea.
 - **RF-42** **(propuesta)** El tablero se puede filtrar por persona, por ejemplo para ver solo las tareas propias.
 
 ### Papelera
@@ -66,7 +68,7 @@ Gestionar las tareas pendientes de casa en tableros kanban. La usa la familia de
 - **RF-50** Eliminar una tarea la lleva a la papelera; no se borra todavía.
 - **RF-51** **(propuesta)** Tras eliminar aparece un aviso con *Deshacer* durante unos segundos.
 - **RF-52** La papelera lista las tareas eliminadas con su panel de origen y la fecha de eliminación.
-- **RF-53** Una tarea de la papelera se puede restaurar: vuelve a su panel y a la columna en la que estaba, con su historial. Si su panel ya no existe, se pide a cuál llevarla.
+- **RF-53** Una tarea de la papelera se puede restaurar: vuelve a su panel y a la columna en la que estaba, con su historial. Si su panel está archivado, se pide a cuál llevarla.
 - **RF-54** **(propuesta)** Desde la papelera se puede borrar definitivamente una tarea o vaciarla entera, con confirmación. El borrado definitivo elimina también su historial.
 - **RF-55** Las tareas que llevan más de 30 días en la papelera se borran solas. El plazo se configura.
 
@@ -118,7 +120,7 @@ Gestionar las tareas pendientes de casa en tableros kanban. La usa la familia de
 
 - **RNF-40** Sin inicio de sesión propio, como el resto del servidor: solo se llega desde la red de casa o por la VPN. Cuando el servidor tenga inicio de sesión centralizado, se leerá de la cabecera que añade el proxy quién es el usuario.
 - **RNF-41** Valida toda entrada: longitudes máximas (por ejemplo, 200 caracteres en títulos), referencias que existan y estados válidos.
-- **RNF-42** Rechaza peticiones que cambian datos desde otras webs: exige `Content-Type: application/json` y comprueba la cabecera `Origin`.
+- **RNF-42** Rechaza peticiones que cambian datos desde otras webs: exige `Content-Type: application/json` y comprueba que la cabecera `Origin` esté entre los orígenes permitidos.
 - **RNF-43** El repositorio es público: ni datos ni nombres de casa en el código ni en los ejemplos.
 
 ## Ampliaciones posibles
@@ -136,6 +138,7 @@ Fuera de la primera versión, por orden aproximado de utilidad en casa:
 | Cambios sin conexión | Guardarlos en el móvil y enviarlos al recuperar la red |
 | Estadísticas | Tareas hechas por semana o tiempo medio hasta *Hecho*, sacado del historial |
 | Comentarios y adjuntos | Fotos de una avería o de un ticket |
+| Mover tareas entre paneles | Reorganizar paneles o pasar una tarea al que le corresponde |
 
 ## Criterios de aceptación de la primera versión
 

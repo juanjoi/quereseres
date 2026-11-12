@@ -4,7 +4,8 @@ Aplicación kanban para las tareas pendientes de casa: SPA instalable como PWA y
 
 ## Convenciones
 
-- Todo en español: documentación, mensajes de commit, textos de la interfaz y nombres de la API.
+- En español: documentación, mensajes de commit y textos de la interfaz.
+- En inglés: el código (identificadores, comentarios, ficheros, variables de entorno) y la API (rutas, campos, parámetros y códigos de error), siguiendo las convenciones habituales de cada uno. El glosario español–inglés está en `docs/modelo-datos.md`.
 - Nuxt con TypeScript, en modo SPA (`ssr: false`). La API va en `server/api/`, y el almacenamiento en `server/`, detrás de una interfaz.
 - Los esquemas de Zod son la única definición de las entidades: de ellos salen los tipos y la validación en el cliente y en el servidor.
 - Cualquier dependencia nueva necesita un motivo claro.

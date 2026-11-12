@@ -14,7 +14,21 @@
 | Las tareas se pueden mover a cualquier columna, también hacia atrás (RF-14) | Reabrir una tarea hecha o devolverla a *Por hacer* es habitual en casa; el historial deja constancia de cada movimiento |
 | Etiquetas comunes a todos los paneles (RF-31) | Las mismas etiquetas, como *compra* o *urgente*, sirven en cualquier panel, se gestionan en un solo sitio y permiten filtrar igual en todos |
 | Los paneles se archivan antes de poder borrarlos (RF-04) | Un panel acumula muchas tareas e historial: archivarlo lo quita de en medio sin riesgo, y el borrado definitivo queda como un segundo paso deliberado |
-| La papelera se vacía sola a los 30 días, plazo configurable (RF-55) | Da margen de sobra para recuperar un borrado por error sin que la papelera crezca para siempre |
+| Un panel archivado se consulta en solo lectura desde el menú, y desde ahí se desarchiva o se borra (RF-04) | Lo archivado es para no tocarlo; si hace falta cambiar algo, se desarchiva antes |
+| Borrar un panel borra también sus tareas de la papelera | El borrado definitivo es un paso deliberado y debe dejarlo todo limpio. Por eso RF-53 solo pregunta adónde restaurar cuando el panel está archivado |
+| La `version` del panel solo sube con sus propios cambios (título y archivado); `updatedAt` sí cambia con sus tareas | Si subiera con cada tarea, renombrar o archivar un panel chocaría con cualquier movimiento de otra persona |
+| *Hecho* se ordena por la fecha de llegada, la más reciente arriba, y no se reordena a mano (RF-15, RF-18) | Lo hecho no necesita prioridad, y ver arriba lo último terminado es lo útil. En las otras columnas, una tarea que llega sin arrastrarla, por el menú o al restaurarla, se pone al final, igual que al crearla |
+| Una etiqueta creada al escribirla en una tarea recibe el color menos usado de la paleta (RF-31) | Crearla no interrumpe a quien escribe, y el color se cambia después si se quiere |
+| Las personas solo se crean desde su pantalla de gestión (RF-41) | Son pocas y estables: crearlas al escribir solo daría duplicados por erratas |
+| Mover tareas entre paneles queda fuera de la primera versión | No sale de la idea inicial; está en las [ampliaciones posibles](requisitos.md#ampliaciones-posibles) |
+| Orígenes permitidos (RNF-42) en una variable de entorno con una lista; si no se configura, el `Origin` debe coincidir con el host de la petición, tal como lo pasa el proxy | Funciona sin configurar con un solo nombre, y admite varios, como uno para la red de casa y otro para la VPN |
+| La PWA entra en la primera versión aunque el servidor vaya por HTTP | El *service worker* se activa solo en HTTPS o en `localhost`: se prueba en desarrollo y funcionará en cuanto haya HTTPS, sin tocar el código |
+| CSS propio con variables, sin librería de componentes ni de utilidades | La interfaz es pequeña, y así la carga inicial sigue siendo ligera (RNF-05) y el modo oscuro sale de cambiar las variables |
+| Identificadores ULID generados con una función propia | Se ordenan por fecha, se leen bien en las URL y caben en pocas líneas sin dependencia |
+| Pruebas con Vitest | Integrado con Vite, que ya usa Nuxt; prueba el almacenamiento y la API sin herramientas aparte |
+| La papelera se vacía sola a los 30 días, plazo configurable (RF-55) | Da margen de sobra para recuperar un borrado por error sin que la papelera crezca para siempre. La purga se hace al arrancar y luego periódicamente |
+| Código y API en inglés; documentación, interfaz y commits en español | Es la práctica habitual: el código y la API siguen las convenciones del ecosistema y se leen sin traducir mezclas de idiomas. La interfaz es para la familia y la documentación, para quien la mantiene. El [glosario](modelo-datos.md#glosario) fija la traducción de cada concepto |
+| API REST con convenciones estándar de HTTP: concurrencia con `ETag` e `If-Match`, y errores con *Problem Details* (RFC 9457) | Lo que esperan clientes y herramientas sin documentación propia; el frontend traduce a español el `code` de cada error |
 | Personas sin cuenta de usuario | El servidor no tiene inicio de sesión; asignar no necesita contraseñas |
 | Nuxt con TypeScript para frontend y backend | Ver [Tecnología](#tecnología) |
 
@@ -24,7 +38,7 @@
 
 - **Por qué:** es el framework más cómodo para quien lo desarrolla. Frontend y backend comparten los tipos y las validaciones del [modelo de datos](modelo-datos.md), y la API vive en el mismo proyecto.
 - **SPA, sin renderizado en el servidor** (`ssr: false`). Es una aplicación privada que no necesita SEO, y así el servidor solo atiende la API y entrega ficheros estáticos. Nuxt responde con la aplicación a cualquier ruta que no sea de la API.
-- **Rutas de la API** en `server/api/`, una por fichero y método (`paneles/index.get.ts`, `tareas/[id]/mover.post.ts`). La comprobación de `Content-Type` y `Origin` (RNF-42) va en un *middleware* de servidor.
+- **Rutas de la API** en `server/api/`, una por fichero y método (`boards/index.get.ts`, `tasks/[id]/move.post.ts`). La comprobación de `Content-Type` y `Origin` (RNF-42) va en un *middleware* de servidor.
 - **Validación con Zod.** Los mismos esquemas validan los formularios y las peticiones a la API, y de ellos salen los tipos.
 - **PWA con `@vite-pwa/nuxt`**, que genera el manifiesto y el *service worker*.
 - **Arrastre con `vue-draggable-plus`**, componente de Vue sobre SortableJS. Maneja ratón, dedo y lápiz, la pulsación larga en táctil, el desplazamiento automático y mover entre listas. Escribirlo a mano tiene muchos casos raros en táctil.
@@ -56,4 +70,4 @@ La PWA instalable de verdad (RNF-11) y las notificaciones push necesitan HTTPS. 
 
 ### Requisitos marcados como propuesta
 
-Los requisitos que más cambiaban el diseño (RF-04, RF-14, RF-31 y RF-55) ya están decididos. Los demás **(propuesta)** de [requisitos](requisitos.md) son detalles de la interfaz y del comportamiento: se toman como punto de partida y se confirman o ajustan al programar, quitando la marca cuando quedan fijados.
+Los requisitos que más cambiaban el diseño (RF-04, RF-14, RF-31 y RF-55) ya están decididos, igual que RF-15, RF-16, RF-18 y RF-41, que han perdido la marca. Los demás **(propuesta)** de [requisitos](requisitos.md) son detalles de la interfaz y del comportamiento: se toman como punto de partida y se confirman o ajustan al programar, quitando la marca cuando quedan fijados.
