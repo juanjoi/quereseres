@@ -16,5 +16,9 @@ Aplicación kanban para las tareas pendientes de casa: SPA instalable como PWA y
 
 ## Estructura
 
-- `README.md`: qué es, funciones y su estado.
+- `README.md`: qué es, funciones y su estado, desarrollo y configuración.
 - `docs/`: requisitos, modelo de datos, API y decisiones.
+- `shared/schemas/`: esquemas de Zod de las entidades y de la API.
+- `server/domain/`: reglas de negocio, sin HTTP; `server/storage/`: almacenamiento; `server/api/` y `server/http/`: la API.
+- `app/`: la SPA (páginas, componentes y composables).
+- `test/`: pruebas de Vitest.

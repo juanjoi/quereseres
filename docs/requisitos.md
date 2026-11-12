@@ -28,12 +28,12 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
 - **RF-02** Crear un panel pide solo el título. Se guarda su fecha de creación y la de su última modificación.
 - **RF-03** Se puede cambiar el título de un panel.
 - **RF-04** Se puede archivar un panel: desaparece de la lista sin perder sus tareas y se puede recuperar. Los archivados se consultan en solo lectura desde el menú. El borrado definitivo solo se permite sobre un panel archivado, pide confirmación y borra también sus tareas de la papelera.
-- **RF-05** **(propuesta)** La aplicación recuerda en cada dispositivo el último panel abierto y lo abre al entrar.
+- **RF-05** La aplicación recuerda en cada dispositivo el último panel abierto y lo abre al entrar.
 
 ### Tareas
 
 - **RF-10** Las tareas se crean siempre en *Por hacer*. Solo el título es obligatorio; etiquetas y personas son opcionales.
-- **RF-11** **(propuesta)** Creación rápida: un campo al pie de *Por hacer* donde se escribe el título y, al pulsar Intro, se crea la tarea y el campo queda listo para la siguiente.
+- **RF-11** Creación rápida: un campo al pie de *Por hacer* donde se escribe el título y, al pulsar Intro, se crea la tarea y el campo queda listo para la siguiente.
 - **RF-12** Se puede editar el título, las etiquetas y las personas de una tarea.
 - **RF-13** Una tarea cambia de estado arrastrando su tarjeta a otra columna. El flujo normal es *Por hacer* → *En curso* → *Hecho*.
 - **RF-14** También se puede mover hacia atrás, por ejemplo para reabrir una tarea hecha, y saltar columnas. Cada movimiento queda en el historial.
@@ -45,7 +45,7 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
 ### Historial
 
 - **RF-20** Cada tarea guarda un registro con fecha y hora de su creación y de cada cambio de estado, con el estado de origen y el de destino.
-- **RF-21** **(propuesta)** También se registran la edición, la eliminación y la restauración. Reordenar dentro de la misma columna no se registra, porque solo sería ruido.
+- **RF-21** También se registran la edición, la eliminación y la restauración. Reordenar dentro de la misma columna no se registra, porque solo sería ruido.
 - **RF-22** El historial solo crece: no se edita ni se borra mientras exista la tarea.
 - **RF-23** El historial de una tarea se ve en su detalle.
 - **RF-24** **(propuesta)** Cuando haya inicio de sesión en el servidor, cada entrada guarda también quién hizo el cambio.
@@ -54,28 +54,28 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
 
 - **RF-30** Una tarea puede tener varias etiquetas.
 - **RF-31** Las etiquetas son comunes a todos los paneles, con nombre y color. Se crean al escribirlas en una tarea si no existen, con el color menos usado de la paleta.
-- **RF-32** **(propuesta)** Se pueden renombrar, cambiar de color y eliminar. Eliminar una etiqueta la quita de todas las tareas.
-- **RF-33** **(propuesta)** El tablero se puede filtrar por etiqueta.
+- **RF-32** Se pueden renombrar, cambiar de color y eliminar. Eliminar una etiqueta la quita de todas las tareas.
+- **RF-33** El tablero se puede filtrar por etiqueta.
 
 ### Personas
 
 - **RF-40** Una tarea puede tener varias personas asignadas, o ninguna.
 - **RF-41** Hay una lista de personas de casa, con nombre y color, que se gestiona desde su pantalla de la aplicación. No son cuentas de usuario y no se crean al escribirlas en una tarea.
-- **RF-42** **(propuesta)** El tablero se puede filtrar por persona, por ejemplo para ver solo las tareas propias.
+- **RF-42** El tablero se puede filtrar por persona, por ejemplo para ver solo las tareas propias.
 
 ### Papelera
 
 - **RF-50** Eliminar una tarea la lleva a la papelera; no se borra todavía.
-- **RF-51** **(propuesta)** Tras eliminar aparece un aviso con *Deshacer* durante unos segundos.
+- **RF-51** Tras eliminar aparece un aviso con *Deshacer* durante unos segundos.
 - **RF-52** La papelera lista las tareas eliminadas con su panel de origen y la fecha de eliminación.
 - **RF-53** Una tarea de la papelera se puede restaurar: vuelve a su panel y a la columna en la que estaba, con su historial. Si su panel está archivado, se pide a cuál llevarla.
-- **RF-54** **(propuesta)** Desde la papelera se puede borrar definitivamente una tarea o vaciarla entera, con confirmación. El borrado definitivo elimina también su historial.
+- **RF-54** Desde la papelera se puede borrar definitivamente una tarea o vaciarla entera, con confirmación. El borrado definitivo elimina también su historial.
 - **RF-55** Las tareas que llevan más de 30 días en la papelera se borran solas. El plazo se configura.
 
 ### Varios dispositivos
 
-- **RF-60** **(propuesta)** Los cambios hechos en otro dispositivo se ven sin recargar a mano: la aplicación pide el estado al volver a primer plano y cada poco tiempo mientras está abierta. Tiempo real, más adelante (ver [ampliaciones](#ampliaciones-posibles)).
-- **RF-61** **(propuesta)** Si dos personas cambian la misma tarea a la vez, gana la primera: la segunda recibe un aviso, se recarga la tarea y puede repetir el cambio.
+- **RF-60** Los cambios hechos en otro dispositivo se ven sin recargar a mano: la aplicación pide el estado al volver a primer plano y cada 30 segundos mientras está abierta. Tiempo real, más adelante (ver [ampliaciones](#ampliaciones-posibles)).
+- **RF-61** Si dos personas cambian la misma tarea a la vez, gana la primera: la segunda recibe un aviso, se recarga la tarea y puede repetir el cambio.
 
 ## Requisitos no funcionales
 
@@ -94,7 +94,7 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
 
 - **RNF-10** Instalable en el móvil: manifiesto con nombre, iconos (incluido uno *maskable*), modo `standalone` y color del tema; *service worker* que guarda la aplicación para abrirla al instante.
 - **RNF-11** **Necesita HTTPS.** Los navegadores solo registran un *service worker* en páginas seguras. Sobre HTTP, como mucho se añade un acceso directo a la pantalla de inicio, sin modo sin conexión. Hoy el servidor va por HTTP, así que es una dependencia (ver [decisiones](decisiones.md#https)).
-- **RNF-12** **(propuesta)** Sin conexión, la aplicación abre y muestra el último estado conocido en solo lectura. Hacer cambios sin conexión y enviarlos después queda para más adelante.
+- **RNF-12** Sin conexión, la aplicación abre y muestra el último estado conocido en solo lectura. Hacer cambios sin conexión y enviarlos después queda para más adelante.
 
 ### Backend y datos
 

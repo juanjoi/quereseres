@@ -43,6 +43,11 @@
 - **PWA con `@vite-pwa/nuxt`**, que genera el manifiesto y el *service worker*.
 - **Arrastre con `vue-draggable-plus`**, componente de Vue sobre SortableJS. Maneja ratón, dedo y lápiz, la pulsación larga en táctil, el desplazamiento automático y mover entre listas. Escribirlo a mano tiene muchos casos raros en táctil.
 - **Almacenamiento propio en `server/`**, detrás de una interfaz: primero el fichero JSON con escritura atómica y un solo escritor (RNF-22). No se usa `useStorage` de Nitro, porque guarda cada clave por separado y no garantiza esas escrituras. Para la base de datos, **Drizzle ORM**, que admite SQLite y PostgreSQL con el mismo código.
+- **Node 24 LTS y npm**, que viene con Node y no necesita nada más. La versión está en `.nvmrc`.
+- **El almacenamiento trabaja con todos los datos en memoria** (RNF-24): lee de ella y cada escritura se aplica sobre una copia, se guarda y solo entonces sustituye a la anterior, así que un error no deja nada a medias. Una base de datos mantendría ese mismo contrato.
+- **Arrastre con eventos de puntero** (`forceFallback` de SortableJS) también con ratón: se comporta igual con ratón, dedo y lápiz, y se puede probar de forma automática.
+- **La página base de la SPA se prerenderiza** al compilar para que el *service worker* la tenga y la aplicación abra sin conexión. El *service worker* guarda las respuestas de lectura de la API para el modo de solo lectura, salvo `/api/changes`, que es como la aplicación detecta que no hay conexión.
+- **Las peticiones sin `Origin` se aceptan** (RNF-42): las mandan clientes que no son un navegador, como Home Assistant, y desde otra web no se puede enviar JSON sin que el navegador añada `Origin`.
 - **Imagen Docker** sobre Node en Alpine, con la salida compilada de Nuxt (`.output/`), que no necesita `node_modules` en ejecución.
 
 A cambio, ocupa más memoria que un binario de Go (del orden de 50–90 MB frente a 10–20 MB). Es asumible en el servidor.
@@ -70,4 +75,4 @@ La PWA instalable de verdad (RNF-11) y las notificaciones push necesitan HTTPS. 
 
 ### Requisitos marcados como propuesta
 
-Los requisitos que más cambiaban el diseño (RF-04, RF-14, RF-31 y RF-55) ya están decididos, igual que RF-15, RF-16, RF-18 y RF-41, que han perdido la marca. Los demás **(propuesta)** de [requisitos](requisitos.md) son detalles de la interfaz y del comportamiento: se toman como punto de partida y se confirman o ajustan al programar, quitando la marca cuando quedan fijados.
+Todos los requisitos de la primera versión están fijados. Solo queda como **(propuesta)** RF-24, que depende de que el servidor tenga inicio de sesión.

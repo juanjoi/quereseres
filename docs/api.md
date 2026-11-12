@@ -7,7 +7,8 @@ Borrador de la API REST. Todo bajo `/api`, en JSON. Rutas, campos, parámetros y
 - **Rutas:** recursos en plural y en minúsculas (`/api/boards`). Las acciones que no son un simple cambio de campos van como subrecurso con verbo y `POST` (`/api/tasks/{id}/move`).
 - **Campos y parámetros** en *camelCase* (`boardId`, `includeArchived`). Fechas en UTC con ISO 8601.
 - **Peticiones que cambian datos** (`POST`, `PATCH`, `PUT`, `DELETE`) exigen `Content-Type: application/json` y un `Origin` permitido (RNF-42).
-- **Concurrencia optimista** con cabeceras HTTP estándar: las respuestas de un panel o una tarea llevan `ETag` con su `version`, y el cliente la devuelve en `If-Match` al modificarlo. Si no coincide, responde `412` con el estado actual; si falta, `428`.
+- **Concurrencia optimista** con cabeceras HTTP estándar: las respuestas de un panel o una tarea llevan `ETag` con su `version`, y el cliente la devuelve en `If-Match` al modificarlo. Si no coincide, responde `412` con el estado actual. Es obligatoria en `PATCH` y al mover, donde falta responde `428`; en `DELETE` es opcional.
+- **`Origin`:** si viene, debe estar entre los orígenes permitidos. Las peticiones sin `Origin` son de clientes que no son un navegador y se aceptan.
 - **Errores** en el formato *Problem Details* (RFC 9457), con `Content-Type: application/problem+json` y un `code` estable que el frontend traduce a un texto en español:
 
   ```json
@@ -22,6 +23,7 @@ Borrador de la API REST. Todo bajo `/api`, en JSON. Rutas, campos, parámetros y
 | `400` | Datos no válidos |
 | `403` | Origen no permitido |
 | `404` | No existe |
+| `405` | Método no admitido en esa ruta |
 | `409` | Choca con el estado, como borrar un panel sin archivar, cambiar algo de un panel archivado o repetir el nombre de una etiqueta |
 | `412` | `If-Match` desactualizado |
 | `415` | Falta `Content-Type: application/json` |
@@ -44,8 +46,9 @@ Borrador de la API REST. Todo bajo `/api`, en JSON. Rutas, campos, parámetros y
 | Método y ruta | Qué hace |
 | --- | --- |
 | `POST /api/boards/{id}/tasks` | Crea una tarea en *Por hacer*, al final: `{ "title", "labelIds"?, "labelNames"?, "personIds"? }`. Las etiquetas de `labelNames` que no existen se crean (RF-31). Registra `created` |
+| `GET /api/tasks/{id}` | Una tarea, también si está en la papelera |
 | `PATCH /api/tasks/{id}` | Edita título, etiquetas (también con `labelNames`) o personas. Registra `edited` |
-| `POST /api/tasks/{id}/move` | Cambia de columna o de posición: `{ "status", "beforeId"?, "afterId"? }`. El servidor calcula `position` a partir de las tarjetas vecinas. Registra `moved` si cambia la columna. En *Hecho* se ignora la posición, porque se ordena por fecha |
+| `POST /api/tasks/{id}/move` | Cambia de columna o de posición: `{ "status", "beforeId"?, "afterId"? }`. El servidor calcula `position` a partir de las tarjetas vecinas. Registra `moved` si cambia la columna. En *Hecho* se ignora la posición, porque se ordena por fecha. Responde `{ "task", "positions"? }`: `positions` trae la columna entera cuando el servidor ha tenido que renumerarla |
 | `DELETE /api/tasks/{id}` | La lleva a la papelera. Registra `deleted` |
 | `GET /api/tasks/{id}/events` | El historial de la tarea, del evento más antiguo al más reciente |
 
@@ -76,7 +79,7 @@ Mover es una acción aparte y no un `PATCH` de `status` porque implica posición
 | --- | --- |
 | `GET /api/export` | Todos los datos en el formato del fichero JSON |
 | `POST /api/import` | Sustituye todos los datos por los enviados, tras guardar una copia. Pide confirmación en la interfaz |
-| `GET /api/changes?since=<marca>` | **(propuesta)** Indica si hay cambios desde la marca dada, para refrescar barato (RF-60). La marca es un contador que sube con cada escritura |
-| `GET /health` | Responde `200` si el almacenamiento está disponible |
+| `GET /api/changes?since=<marca>` | `{ "revision", "changed" }`: la marca actual y si es distinta de la dada, para refrescar barato (RF-60). La marca cambia con cada escritura y al reiniciar el servidor |
+| `GET /health` | Responde `200` si el almacenamiento está disponible y `503` si no |
 
 Fuera de `/api` y `/health`, el servidor entrega el frontend y responde `index.html` a cualquier ruta desconocida, para que funcionen las rutas de la SPA al recargar.
