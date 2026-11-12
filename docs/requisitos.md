@@ -34,7 +34,7 @@ Gestionar las tareas pendientes de casa en tableros kanban. La usa la familia de
 - **RF-11** **(propuesta)** Creación rápida: un campo al pie de *Por hacer* donde se escribe el título y, al pulsar Intro, se crea la tarea y el campo queda listo para la siguiente.
 - **RF-12** Se puede editar el título, las etiquetas y las personas de una tarea.
 - **RF-13** Una tarea cambia de estado arrastrando su tarjeta a otra columna. El flujo normal es *Por hacer* → *En curso* → *Hecho*.
-- **RF-14** **(propuesta)** También se puede mover hacia atrás, por ejemplo para reabrir una tarea hecha, y saltar columnas. Cada movimiento queda en el historial.
+- **RF-14** También se puede mover hacia atrás, por ejemplo para reabrir una tarea hecha, y saltar columnas. Cada movimiento queda en el historial.
 - **RF-15** **(propuesta)** Dentro de una columna, las tarjetas se pueden reordenar arrastrando para marcar prioridad. El orden se guarda.
 - **RF-16** **(propuesta)** Alternativa al arrastre: desde la tarjeta se puede mover a otra columna con un menú o un botón. Necesario para usarla con teclado o lector de pantalla, y cómodo en un móvil pequeño.
 - **RF-17** La tarjeta muestra el título, las etiquetas con su color y las personas asignadas (iniciales o avatar con color).
@@ -51,7 +51,7 @@ Gestionar las tareas pendientes de casa en tableros kanban. La usa la familia de
 ### Etiquetas
 
 - **RF-30** Una tarea puede tener varias etiquetas.
-- **RF-31** **(propuesta)** Las etiquetas son comunes a todos los paneles, con nombre y color. Se crean al escribirlas en una tarea si no existen.
+- **RF-31** Las etiquetas son comunes a todos los paneles, con nombre y color. Se crean al escribirlas en una tarea si no existen.
 - **RF-32** **(propuesta)** Se pueden renombrar, cambiar de color y eliminar. Eliminar una etiqueta la quita de todas las tareas.
 - **RF-33** **(propuesta)** El tablero se puede filtrar por etiqueta.
 

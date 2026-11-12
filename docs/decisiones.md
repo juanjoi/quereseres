@@ -11,6 +11,8 @@
 | Primero un fichero JSON en un volumen, detrás de una interfaz de almacenamiento | Arrancar sin depender de una base de datos; cambiarla después sin tocar la API |
 | Historial de eventos por tarea, solo de añadir | Saber cuándo se creó y cuándo cambió de estado; da pie a estadísticas |
 | Borrado lógico con papelera | Recuperar lo borrado por error, frecuente en un móvil |
+| Las tareas se pueden mover a cualquier columna, también hacia atrás (RF-14) | Reabrir una tarea hecha o devolverla a *Por hacer* es habitual en casa; el historial deja constancia de cada movimiento |
+| Etiquetas comunes a todos los paneles (RF-31) | Las mismas etiquetas, como *compra* o *urgente*, sirven en cualquier panel, se gestionan en un solo sitio y permiten filtrar igual en todos |
 | Personas sin cuenta de usuario | El servidor no tiene inicio de sesión; asignar no necesita contraseñas |
 | Nuxt con TypeScript para frontend y backend | Ver [Tecnología](#tecnología) |
 
@@ -54,7 +56,5 @@ La PWA instalable de verdad (RNF-11) y las notificaciones push necesitan HTTPS. 
 
 Confirmar o descartar los requisitos **(propuesta)** de [requisitos](requisitos.md). Los que más cambian el diseño:
 
-- **RF-14** Permitir mover hacia atrás y saltar columnas.
-- **RF-31** Etiquetas comunes a todos los paneles, o propias de cada uno.
 - **RF-04** Archivar paneles antes de borrarlos.
 - **RF-55** Purga automática de la papelera y su plazo.
