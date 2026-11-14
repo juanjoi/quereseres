@@ -146,8 +146,9 @@ async function submit() {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  margin: 0;
-  padding: 0;
+  /* Room for the selection ring and marker, which the scroll would clip. */
+  margin: -6px;
+  padding: 6px;
   list-style: none;
   overflow-y: auto;
   scrollbar-width: none;
@@ -190,7 +191,7 @@ async function submit() {
 .item[aria-current="page"]::before {
   content: "";
   position: absolute;
-  left: -0.4rem;
+  left: -6px;
   top: 50%;
   width: 4px;
   height: 24px;
@@ -252,7 +253,7 @@ async function submit() {
   .item[aria-current="page"]::before {
     left: 50%;
     top: auto;
-    bottom: -0.4rem;
+    bottom: -6px;
     width: 24px;
     height: 4px;
     border-radius: 4px 4px 0 0;
