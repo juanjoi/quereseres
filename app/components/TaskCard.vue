@@ -207,20 +207,23 @@ function act(action: () => unknown) {
 /* Touch screens: the handle owns the gesture, so the browser does not scroll. */
 .drag-handle {
   flex: none;
-  align-self: stretch;
+  align-self: center;
   display: grid;
   place-items: center;
-  width: 36px;
-  min-height: var(--tap);
-  margin-left: 5px;
+  width: var(--tap);
+  height: var(--tap);
+  margin: 0.4rem 0.4rem 0.4rem calc(0.4rem + 3px);
+  border-radius: 12px;
+  background: var(--surface-2);
   color: var(--text-muted);
   cursor: grab;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
-.drag-handle svg { fill: currentColor; opacity: 0.7; }
-.drag-handle + .card-main { padding-left: 0; }
+.drag-handle svg { fill: currentColor; opacity: 0.8; }
+.drag-handle:active { background: var(--accent-soft); color: var(--accent); }
+.drag-handle + .card-main { padding-left: 0.1rem; align-self: center; }
 .card-main {
   flex: 1;
   min-width: 0;

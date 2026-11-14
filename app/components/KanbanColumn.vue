@@ -201,5 +201,16 @@ async function quickAdd() {
 .more { font-size: 0.875rem; color: var(--text-muted); }
 :deep(.ghost) { opacity: 0.35; border-style: dashed; }
 :deep(.chosen) { box-shadow: 0 0 0 3px var(--accent); }
-:deep(.drag) { transform: rotate(3deg) scale(1.03); box-shadow: var(--shadow-lift); }
+/*
+ * The copy that follows the pointer is positioned with an inline transform on
+ * every move: nothing else may transform, transition or animate it, or it
+ * drifts away from the finger.
+ */
+:deep(.drag),
+:deep(.sortable-fallback) {
+  transition: none !important;
+  animation: none !important;
+  box-shadow: var(--shadow-lift), 0 0 0 2px var(--accent);
+  opacity: 1 !important;
+}
 </style>
