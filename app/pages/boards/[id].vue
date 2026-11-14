@@ -143,19 +143,45 @@ function dropOnTab(status: Status, event: SortableEvent) {
           @keydown.esc="renaming = false"
         >
       </form>
-      <h1
+      <div
         v-else
-        class="board-title"
+        class="title-row"
       >
+        <h1 class="board-title">
+          <button
+            class="title-button"
+            :disabled="store.readonlyBoard.value"
+            :title="store.readonlyBoard.value ? undefined : 'Cambiar el título'"
+            @click="startRename"
+          >
+            {{ store.board.value.title }}
+          </button>
+        </h1>
         <button
-          class="title-button"
-          :disabled="store.readonlyBoard.value"
-          :title="store.readonlyBoard.value ? undefined : 'Cambiar el título'"
-          @click="startRename"
+          v-if="!store.readonlyBoard.value"
+          class="archive"
+          aria-label="Archivar el panel"
+          title="Archivar el panel"
+          @click="archive"
         >
-          {{ store.board.value.title }}
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            aria-hidden="true"
+          >
+            <rect
+              x="3"
+              y="4"
+              width="18"
+              height="4"
+              rx="1.5"
+            />
+            <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8" />
+            <path d="M10 12h4" />
+          </svg>
         </button>
-      </h1>
+      </div>
 
       <div
         v-if="store.labels.value.length || store.people.value.length"
@@ -184,14 +210,6 @@ function dropOnTab(status: Status, event: SortableEvent) {
           {{ person.name }}
         </button>
       </div>
-
-      <button
-        v-if="!store.readonlyBoard.value"
-        class="btn btn-ghost archive"
-        @click="archive"
-      >
-        Archivar
-      </button>
     </header>
 
     <div
@@ -260,18 +278,49 @@ function dropOnTab(status: Status, event: SortableEvent) {
   padding: 0.25rem 0.25rem 0.25rem 1rem; border-radius: var(--radius);
   background: var(--amber-bg); color: var(--amber-fg);
 }
-.board-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.board-title { font-size: 1.6rem; }
+.board-head { display: grid; justify-items: center; gap: 0.5rem; }
+
+/* The title stays centred; the archive button hangs off its right side. */
+.title-row { position: relative; display: flex; justify-content: center; max-width: calc(100% - 6rem); }
+.board-title { font-size: 1.6rem; text-align: center; min-width: 0; }
 .title-button {
-  border: 0; background: transparent; font-weight: 700; padding: 0.25rem 0.5rem;
-  border-radius: 8px; cursor: pointer; text-align: left; min-height: var(--tap);
+  border: 0; background: transparent; font-weight: 800; padding: 0.25rem 0.75rem;
+  border-radius: 12px; cursor: pointer; min-height: var(--tap); max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .title-button:not(:disabled):hover { background: var(--surface-2); }
 .title-button:disabled { cursor: default; color: inherit; }
-.rename { flex: 1; max-width: 24rem; }
-.filters { display: flex; gap: 0.35rem; flex-wrap: wrap; flex: 1; }
+.archive {
+  position: absolute;
+  left: calc(100% + 0.25rem);
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.archive svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.archive:hover { background: var(--accent-soft); color: var(--accent); }
+/* With a mouse it only shows on hover; on touch screens it is always there. */
+@media (hover: hover) {
+  .archive { opacity: 0; transform: translate(-0.5rem, -50%) scale(0.7) rotate(-15deg); }
+  .title-row:hover .archive,
+  .archive:focus-visible {
+    opacity: 1;
+    transform: translate(0, -50%) scale(1) rotate(0);
+  }
+}
+.rename { width: min(24rem, 100%); }
+.rename .input { text-align: center; font-size: 1.3rem; font-weight: 800; }
+.filters { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: center; }
 .filters .chip { flex: none; max-width: none; }
-.archive { margin-left: auto; color: var(--text-muted); }
 
 .tabs { display: none; }
 .columns {
@@ -288,7 +337,7 @@ function dropOnTab(status: Status, event: SortableEvent) {
     grid-template-columns: repeat(3, 1fr);
     gap: 0.35rem;
     position: sticky;
-    top: calc(var(--tap) + 0.5rem + env(safe-area-inset-top));
+    top: calc(var(--safe-top) - 0.5rem);
     z-index: 10;
     background: color-mix(in srgb, var(--bg) 92%, transparent);
     padding: 0.35rem 0;
@@ -307,10 +356,9 @@ function dropOnTab(status: Status, event: SortableEvent) {
   .columns { grid-template-columns: 1fr; }
   .columns > :not(.active) { display: none; }
   .columns :deep(.column-title) { display: none; }
-  .board-title { flex: 1; min-width: 0; }
   .filters {
-    order: 3;
-    flex: 0 0 100%;
+    justify-content: flex-start;
+    width: 100%;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;

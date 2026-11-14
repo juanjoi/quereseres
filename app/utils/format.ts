@@ -66,3 +66,11 @@ export const EMPTY_COLUMN: Record<Status, string> = {
   IN_PROGRESS: 'Nadie está con nada ahora mismo.',
   DONE: 'Aún no hay nada terminado. ¡Ánimo! 💪',
 }
+
+/** Stable colour for a board, picked from its id. Boards have no colour of their own. */
+export function boardColor(id: string): Color {
+  const palette: Color[] = ['purple', 'orange', 'teal', 'pink', 'blue', 'green', 'amber', 'indigo', 'red']
+  let hash = 0
+  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  return palette[hash % palette.length]!
+}

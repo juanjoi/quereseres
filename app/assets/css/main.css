@@ -19,6 +19,12 @@
   --shadow-lift: 0 6px 18px rgb(43 33 64 / 0.14);
   --radius: 14px;
   --tap: 44px;
+  /* Space kept free for the floating corner (top) and boards dock (left). */
+  --safe-top: calc(4.5rem + env(safe-area-inset-top));
+  --safe-left: calc(5.25rem + env(safe-area-inset-left));
+  --safe-right: env(safe-area-inset-right);
+  --safe-bottom: calc(1rem + env(safe-area-inset-bottom));
+  --glass: rgb(255 255 255 / 0.86);
   --font: ui-rounded, "SF Pro Rounded", "Nunito", "Quicksand", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   /* Each column has its own tint. */
@@ -57,6 +63,7 @@
     --focus: #c4b5fd;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-lift: 0 8px 20px rgb(0 0 0 / 0.5);
+    --glass: rgb(37 29 51 / 0.88);
 
     --todo-bg: #2d2516; --todo-edge: #b98f22;
     --doing-bg: #172539; --doing-edge: #3f7fc4;
@@ -76,6 +83,23 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+
+/* On phones the boards dock moves to the bottom. */
+@media (max-width: 720px) {
+  :root {
+    --safe-left: env(safe-area-inset-left);
+    --safe-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Floating bars: translucent so the page shows through as it scrolls under. */
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  box-shadow: 0 8px 28px rgb(43 33 64 / 0.16), 0 1px 2px rgb(43 33 64 / 0.08);
+}
 
 html, body {
   margin: 0;
