@@ -34,7 +34,7 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
 
 - **RF-10** Las tareas se crean siempre en *Por hacer*. Solo el título es obligatorio; etiquetas y personas son opcionales.
 - **RF-11** Creación rápida: un campo al pie de *Por hacer* donde se escribe el título y, al pulsar Intro, se crea la tarea y el campo queda listo para la siguiente.
-- **RF-12** Se puede editar el título, las etiquetas y las personas de una tarea.
+- **RF-12** Se puede editar el título, las etiquetas y las personas de una tarea en la propia tarjeta, sin abrir otra pantalla.
 - **RF-13** Una tarea cambia de estado arrastrando su tarjeta a otra columna. El flujo normal es *Por hacer* → *En curso* → *Hecho*.
 - **RF-14** También se puede mover hacia atrás, por ejemplo para reabrir una tarea hecha, y saltar columnas. Cada movimiento queda en el historial.
 - **RF-15** En *Por hacer* y *En curso*, las tarjetas se pueden reordenar arrastrando para marcar prioridad. El orden se guarda. Una tarea que llega a estas columnas sin arrastrarla se pone al final.
@@ -47,7 +47,7 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
 - **RF-20** Cada tarea guarda un registro con fecha y hora de su creación y de cada cambio de estado, con el estado de origen y el de destino.
 - **RF-21** También se registran la edición, la eliminación y la restauración. Reordenar dentro de la misma columna no se registra, porque solo sería ruido.
 - **RF-22** El historial solo crece: no se edita ni se borra mientras exista la tarea.
-- **RF-23** El historial de una tarea se ve en su detalle.
+- **RF-23** El historial de una tarea se despliega en su propia tarjeta, desde su menú.
 - **RF-24** **(propuesta)** Cuando haya inicio de sesión en el servidor, cada entrada guarda también quién hizo el cambio.
 
 ### Etiquetas
@@ -144,7 +144,7 @@ Fuera de la primera versión, por orden aproximado de utilidad en casa:
 
 - Desde un móvil se crea un panel, se añaden tareas con etiquetas y personas y se llevan de *Por hacer* a *Hecho* arrastrándolas.
 - La misma operación funciona en tablet y ordenador, con ratón y con teclado.
-- El detalle de una tarea muestra cuándo se creó y cada cambio de estado.
+- El historial de una tarea muestra cuándo se creó y cada cambio de estado.
 - Una tarea eliminada aparece en la papelera y, al restaurarla, vuelve a su sitio con su historial.
 - Al reiniciar el contenedor no se pierde nada; al cortar la corriente a mitad de escritura, el fichero sigue siendo válido.
 - Un cambio hecho en un móvil se ve en otro al volver a abrir la aplicación.

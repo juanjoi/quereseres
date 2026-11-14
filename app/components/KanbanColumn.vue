@@ -9,7 +9,6 @@ const props = defineProps<{
   people: Map<string, Person>
   readonly: boolean
 }>()
-const emit = defineEmits<{ open: [task: Task] }>()
 
 const store = useBoardView()
 const coarse = useCoarsePointer()
@@ -76,6 +75,8 @@ async function quickAdd() {
       :handle="coarse ? '.drag-handle' : undefined"
       :delay="coarse ? 0 : 250"
       :delay-on-touch-only="true"
+      filter=".no-drag"
+      :prevent-on-filter="false"
       :touch-start-threshold="6"
       :force-fallback="true"
       :fallback-tolerance="4"
@@ -98,7 +99,6 @@ async function quickAdd() {
         :readonly="readonly"
         :first="index === 0"
         :last="index === list.length - 1"
-        @open="emit('open', task)"
       />
     </VueDraggable>
 

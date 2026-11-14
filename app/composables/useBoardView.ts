@@ -17,6 +17,38 @@ const filters = reactive({ labelIds: [] as string[], personIds: [] as string[] }
 /** True while a card is being dragged, so remote refreshes wait. */
 const dragging = ref(false)
 
+/*
+ * Changes to a task are applied on screen at once and sent one after another,
+ * each with the version the previous one returned, so quick successive edits
+ * never trip over each other with a 412.
+ */
+const queues = new Map<string, Promise<unknown>>()
+const queued = new Map<string, number>()
+
+function serial<T>(taskId: string, run: () => Promise<T>): Promise<T> {
+  queued.set(taskId, (queued.get(taskId) ?? 0) + 1)
+  const next = (queues.get(taskId) ?? Promise.resolve())
+    .catch(() => undefined)
+    .then(run)
+    .finally(() => {
+      const left = (queued.get(taskId) ?? 1) - 1
+      if (left > 0) {
+        queued.set(taskId, left)
+      }
+      else {
+        queued.delete(taskId)
+        queues.delete(taskId)
+      }
+    })
+  queues.set(taskId, next)
+  return next
+}
+
+/** Whether more changes for the task are waiting behind the one running. */
+function moreQueued(taskId: string) {
+  return (queued.get(taskId) ?? 0) > 1
+}
+
 /** The open board: its tasks by column and every change made on it, applied optimistically (RNF-05). */
 export function useBoardView() {
   const toasts = useToasts()
@@ -148,17 +180,60 @@ export function useBoardView() {
     }
   }
 
-  async function updateTask(task: Task, patch: TaskUpdate): Promise<Task | undefined> {
-    try {
-      const updated = await api<Task>(`/api/tasks/${task.id}`, { method: 'PATCH', body: patch, version: task.version })
-      replaceTask(updated)
-      mergeLabels(updated.labelIds)
-      await wrote()
-      return updated
-    }
-    catch (error) {
-      await fail(error)
-    }
+  function findTask(taskId: string) {
+    return view.value?.tasks.find(t => t.id === taskId)
+  }
+
+  /**
+   * Edits a task in place (RF-12). The change shows at once; what is sent is
+   * the task as it stands on screen when its turn comes, so edits made
+   * meanwhile are never lost. `labelNames` creates labels that do not exist.
+   */
+  async function updateTask(
+    taskId: string,
+    change: { title?: string, labelIds?: string[], personIds?: string[], labelNames?: string[] },
+  ) {
+    const task = findTask(taskId)
+    if (!task || task.id.startsWith('tmp-')) return
+    replaceTask({
+      ...task,
+      ...(change.title !== undefined && { title: change.title }),
+      ...(change.labelIds && { labelIds: change.labelIds }),
+      ...(change.personIds && { personIds: change.personIds }),
+    })
+
+    await serial(taskId, async () => {
+      const current = findTask(taskId)
+      if (!current || !view.value) return
+      const body: TaskUpdate = {}
+      if (change.title !== undefined) body.title = current.title
+      if (change.labelIds || change.labelNames) body.labelIds = current.labelIds
+      if (change.labelNames) body.labelNames = change.labelNames
+      if (change.personIds) body.personIds = current.personIds
+      const known = new Set(view.value.labels.map(l => l.id))
+      try {
+        const updated = await api<Task>(`/api/tasks/${taskId}`, { method: 'PATCH', body, version: current.version })
+        const created = updated.labelIds.filter(id => !known.has(id))
+        const latest = findTask(taskId)
+        if (latest && moreQueued(taskId)) {
+          // Keep what is on screen; take the new version and any label just created.
+          replaceTask({
+            ...latest,
+            version: updated.version,
+            updatedAt: updated.updatedAt,
+            labelIds: [...latest.labelIds, ...created.filter(id => !latest.labelIds.includes(id))],
+          })
+        }
+        else {
+          replaceTask(updated)
+        }
+        if (created.length) mergeLabels(updated.labelIds)
+        await wrote()
+      }
+      catch (error) {
+        await fail(error)
+      }
+    })
   }
 
   /**
@@ -181,11 +256,11 @@ export function useBoardView() {
     }
 
     try {
-      const result = await api<TaskMoveResult>(`/api/tasks/${taskId}/move`, {
+      const result = await serial(taskId, () => api<TaskMoveResult>(`/api/tasks/${taskId}/move`, {
         method: 'POST',
         body: { status, ...neighbours },
-        version: original.version,
-      })
+        version: findTask(taskId)?.version ?? original.version,
+      }))
       replaceTask(result.task)
       if (result.positions && view.value) {
         const positions = result.positions
@@ -211,7 +286,9 @@ export function useBoardView() {
     if (!view.value) return
     view.value.tasks = view.value.tasks.filter(t => t.id !== task.id)
     try {
-      await api(`/api/tasks/${task.id}`, { method: 'DELETE', version: task.version })
+      // No If-Match: it is optional when deleting, and the card is already gone
+      // from screen, so a queued edit may have changed its version.
+      await serial(task.id, () => api(`/api/tasks/${task.id}`, { method: 'DELETE' }))
       await wrote()
       toasts.show('🗑️ Tarea enviada a la papelera.', { label: 'Deshacer', run: () => void restoreTask(task) })
     }

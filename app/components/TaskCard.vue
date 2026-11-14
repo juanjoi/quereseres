@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { STATUSES, type Label, type Person, type Task } from '#shared/schemas'
+import { LIMITS, STATUSES, type Label, type Person, type Task, type TaskEvent } from '#shared/schemas'
 
 const props = defineProps<{
   task: Task
@@ -9,36 +9,110 @@ const props = defineProps<{
   first: boolean
   last: boolean
 }>()
-const emit = defineEmits<{ open: [] }>()
 
 const store = useBoardView()
 const coarse = useCoarsePointer()
+const toasts = useToasts()
 const menuId = computed(() => `menu-${props.task.id}`)
 const menu = ref<HTMLElement>()
 const pending = computed(() => props.task.id.startsWith('tmp-'))
+const editable = computed(() => !props.readonly && !pending.value)
 
 const taskLabels = computed(() => props.task.labelIds.map(id => props.labels.get(id)).filter(l => l !== undefined))
+const taskPeople = computed(() => props.task.personIds.map(id => props.people.get(id)).filter(p => p !== undefined))
+const allLabels = computed(() => [...props.labels.values()])
+const allPeople = computed(() => [...props.people.values()])
 const stripe = computed(() => {
   const color = taskLabels.value[0]?.color
   return color ? { '--stripe': `var(--${color}-fg)` } : undefined
 })
-const taskPeople = computed(() => props.task.personIds.map(id => props.people.get(id)).filter(p => p !== undefined))
 
 function act(action: () => unknown) {
   menu.value?.hidePopover()
   void action()
+}
+
+// Title, edited in place (RF-12)
+const editing = ref(false)
+const draft = ref('')
+const titleInput = ref<HTMLTextAreaElement>()
+
+async function startEditing() {
+  if (!editable.value) return
+  draft.value = props.task.title
+  editing.value = true
+  await nextTick()
+  fitTitle()
+  titleInput.value?.focus()
+  titleInput.value?.select()
+}
+
+function fitTitle() {
+  const el = titleInput.value
+  if (!el) return
+  el.style.height = 'auto'
+  el.style.height = `${el.scrollHeight}px`
+}
+
+function saveTitle() {
+  if (!editing.value) return
+  editing.value = false
+  const value = draft.value.replace(/\s+/g, ' ').trim()
+  if (!value) {
+    toasts.show('El título no puede quedar vacío.')
+    return
+  }
+  if (value !== props.task.title) void store.updateTask(props.task.id, { title: value })
+}
+
+function cancelTitle() {
+  editing.value = false
+}
+
+// Labels and people, toggled from their ＋ dropdowns
+function toggled(list: string[], id: string) {
+  return list.includes(id) ? list.filter(other => other !== id) : [...list, id]
+}
+
+function toggleLabel(id: string) {
+  void store.updateTask(props.task.id, { labelIds: toggled(props.task.labelIds, id) })
+}
+
+function createLabel(name: string) {
+  void store.updateTask(props.task.id, { labelNames: [name] })
+}
+
+function togglePerson(id: string) {
+  void store.updateTask(props.task.id, { personIds: toggled(props.task.personIds, id) })
+}
+
+// History (RF-23), unfolded inside the card
+const events = ref<TaskEvent[] | null>(null)
+const showHistory = ref(false)
+
+async function toggleHistory() {
+  showHistory.value = !showHistory.value
+  if (!showHistory.value) return
+  events.value = null
+  try {
+    events.value = await api<TaskEvent[]>(`/api/tasks/${props.task.id}/events`)
+  }
+  catch (error) {
+    showHistory.value = false
+    toasts.show(errorMessage(error))
+  }
 }
 </script>
 
 <template>
   <article
     class="card"
-    :class="{ pending, done: task.status === 'DONE', striped: stripe }"
+    :class="{ pending, done: task.status === 'DONE', striped: stripe, editing }"
     :style="stripe"
     :data-id="task.id"
   >
     <span
-      v-if="coarse && !readonly && !pending"
+      v-if="coarse && editable"
       class="drag-handle"
       aria-hidden="true"
       title="Arrastrar"
@@ -77,39 +151,115 @@ function act(action: () => unknown) {
         />
       </svg>
     </span>
-    <button
-      class="card-main"
-      :aria-label="`${task.title}. Abrir detalle`"
-      @click="emit('open')"
-    >
-      <span class="title"><span
-        v-if="task.status === 'DONE'"
-        class="check"
-        aria-hidden="true"
-      >✓</span>{{ task.title }}</span>
-      <span
-        v-if="taskLabels.length || taskPeople.length"
+
+    <div class="body">
+      <textarea
+        v-if="editing"
+        ref="titleInput"
+        v-model="draft"
+        class="title-input no-drag"
+        rows="1"
+        :maxlength="LIMITS.taskTitle"
+        aria-label="Título de la tarea"
+        enterkeyhint="done"
+        @input="fitTitle"
+        @keydown.enter.prevent="saveTitle"
+        @keydown.esc.prevent="cancelTitle"
+        @blur="saveTitle"
+      />
+      <button
+        v-else
+        type="button"
+        class="title"
+        :disabled="!editable"
+        :title="editable ? 'Cambiar el título' : undefined"
+        @click="startEditing"
+      >
+        <span
+          v-if="task.status === 'DONE'"
+          class="check"
+          aria-hidden="true"
+        >✓</span>{{ task.title }}
+      </button>
+
+      <div
+        v-if="editable || taskLabels.length || taskPeople.length"
         class="meta"
       >
-        <span class="labels">
+        <div
+          class="labels"
+          role="group"
+          aria-label="Etiquetas"
+        >
           <LabelChip
             v-for="label in taskLabels"
             :key="label.id"
             :label="label"
           />
-        </span>
-        <span class="people">
-          <PersonAvatar
-            v-for="person in taskPeople"
-            :key="person.id"
-            :person="person"
+          <ChipPicker
+            v-if="editable"
+            :id="`labels-${task.id}`"
+            kind="label"
+            :items="allLabels"
+            :selected="task.labelIds"
+            :title="`Etiquetas de «${task.title}»`"
+            @toggle="toggleLabel"
+            @create="createLabel"
           />
-        </span>
-      </span>
-    </button>
-    <template v-if="!readonly && !pending">
+        </div>
+        <div
+          class="people"
+          role="group"
+          aria-label="Personas"
+        >
+          <span class="avatars">
+            <PersonAvatar
+              v-for="person in taskPeople"
+              :key="person.id"
+              :person="person"
+            />
+          </span>
+          <ChipPicker
+            v-if="editable"
+            :id="`people-${task.id}`"
+            kind="person"
+            :items="allPeople"
+            :selected="task.personIds"
+            :title="`Personas de «${task.title}»`"
+            @toggle="togglePerson"
+          />
+        </div>
+      </div>
+
+      <section
+        v-if="showHistory"
+        class="history"
+        aria-label="Historial"
+      >
+        <p
+          v-if="events === null"
+          class="muted"
+        >
+          Cargando…
+        </p>
+        <ol v-else>
+          <li
+            v-for="event in events"
+            :key="event.id"
+          >
+            <span>{{ describeEvent(event) }}</span>
+            <time
+              class="muted"
+              :datetime="event.occurredAt"
+            >{{ formatDateTime(event.occurredAt) }}</time>
+          </li>
+        </ol>
+      </section>
+    </div>
+
+    <template v-if="!pending">
       <button
-        class="btn btn-ghost btn-icon card-menu"
+        class="btn btn-ghost btn-icon card-menu no-drag"
         :popovertarget="menuId"
         :aria-label="`Acciones de «${task.title}»`"
       >
@@ -119,40 +269,49 @@ function act(action: () => unknown) {
         :id="menuId"
         ref="menu"
         popover
-        class="popover"
+        class="popover no-drag"
       >
         <p class="popover-title">
           {{ task.title }}
         </p>
-        <template
-          v-for="status in STATUSES"
-          :key="status"
-        >
-          <button
-            v-if="status !== task.status"
-            class="btn btn-ghost"
-            @click="act(() => store.moveTask(task.id, status))"
+        <template v-if="!readonly">
+          <template
+            v-for="status in STATUSES"
+            :key="status"
           >
-            Mover a {{ STATUS_NAMES[status] }}
-          </button>
-        </template>
-        <template v-if="task.status !== 'DONE'">
-          <button
-            class="btn btn-ghost"
-            :disabled="first"
-            @click="act(() => store.shiftTask(task, -1))"
-          >
-            Subir
-          </button>
-          <button
-            class="btn btn-ghost"
-            :disabled="last"
-            @click="act(() => store.shiftTask(task, 1))"
-          >
-            Bajar
-          </button>
+            <button
+              v-if="status !== task.status"
+              class="btn btn-ghost"
+              @click="act(() => store.moveTask(task.id, status))"
+            >
+              Mover a {{ STATUS_NAMES[status] }}
+            </button>
+          </template>
+          <template v-if="task.status !== 'DONE'">
+            <button
+              class="btn btn-ghost"
+              :disabled="first"
+              @click="act(() => store.shiftTask(task, -1))"
+            >
+              Subir
+            </button>
+            <button
+              class="btn btn-ghost"
+              :disabled="last"
+              @click="act(() => store.shiftTask(task, 1))"
+            >
+              Bajar
+            </button>
+          </template>
         </template>
         <button
+          class="btn btn-ghost"
+          @click="act(toggleHistory)"
+        >
+          {{ showHistory ? 'Ocultar historial' : 'Ver historial' }}
+        </button>
+        <button
+          v-if="!readonly"
           class="btn btn-ghost btn-danger"
           @click="act(() => store.deleteTask(task))"
         >
@@ -190,7 +349,6 @@ function act(action: () => unknown) {
 @media (hover: hover) {
   .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
 }
-.card.done .title { color: var(--text-muted); }
 .check {
   display: inline-grid;
   place-items: center;
@@ -223,25 +381,57 @@ function act(action: () => unknown) {
 }
 .drag-handle svg { fill: currentColor; opacity: 0.8; }
 .drag-handle:active { background: var(--accent-soft); color: var(--accent); }
-.drag-handle + .card-main { padding-left: 0.1rem; align-self: center; }
-.card-main {
+.drag-handle + .body { padding-left: 0.1rem; }
+.body {
   flex: 1;
   min-width: 0;
   display: grid;
-  gap: 0.4rem;
-  padding: 0.6rem 0.25rem 0.6rem 0.75rem;
-  min-height: var(--tap);
-  border: 0;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  border-radius: var(--radius);
+  gap: 0.45rem;
+  padding: 0.55rem 0.1rem 0.55rem 0.75rem;
 }
-.title { overflow-wrap: anywhere; font-weight: 600; }
+.title {
+  display: block;
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0.1rem 0.25rem;
+  margin: -0.1rem -0.25rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.title:not(:disabled):hover { background: var(--surface-2); }
+.title:disabled { cursor: default; }
+.title-input {
+  display: block;
+  width: calc(100% + 0.5rem);
+  margin: -0.15rem -0.25rem;
+  padding: 0.1rem 0.25rem;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  font-weight: 600;
+  line-height: 1.4;
+  resize: none;
+  overflow: hidden;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.card.editing { box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow); }
+.card.done .title { color: var(--text-muted); }
 .meta { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.labels { display: flex; flex-wrap: wrap; gap: 0.25rem; min-width: 0; }
-.people { display: flex; flex: none; }
-.people > * + * { margin-left: -0.4rem; }
+.labels { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-width: 0; }
+.people { display: flex; align-items: center; gap: 0.3rem; flex: none; }
+.avatars { display: flex; }
+.avatars > * + * { margin-left: -0.4rem; }
+.history { font-size: 0.8rem; border-top: 1px dashed var(--border); padding-top: 0.4rem; }
+.history ol { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
+.history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.5rem; }
+.history p { margin: 0; }
 .card-menu { flex: none; color: var(--text-muted); }
 .popover {
   margin: auto;

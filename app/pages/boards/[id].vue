@@ -11,7 +11,6 @@ const toasts = useToasts()
 const id = computed(() => String(route.params.id))
 const loadError = ref<string | null>(null)
 const activeTab = ref<Status>('TODO')
-const dialog = ref<{ open: (task: Task) => void }>()
 
 const labelsById = computed(() => new Map(store.labels.value.map(l => [l.id, l])))
 const peopleById = computed(() => new Map(store.people.value.map(p => [p.id, p])))
@@ -260,16 +259,8 @@ function dropOnTab(status: Status, event: SortableEvent) {
         :labels="labelsById"
         :people="peopleById"
         :readonly="store.readonlyBoard.value"
-        @open="dialog?.open($event)"
       />
     </div>
-
-    <TaskDialog
-      ref="dialog"
-      :labels="store.labels.value"
-      :people="store.people.value"
-      :readonly="store.readonlyBoard.value"
-    />
   </div>
 
   <p
