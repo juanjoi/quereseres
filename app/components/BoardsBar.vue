@@ -5,29 +5,41 @@ const { boards, create } = useBoards()
 const toasts = useToasts()
 const route = useRoute()
 
-const popover = ref<HTMLElement>()
+const adding = ref(false)
 const input = ref<HTMLInputElement>()
 const title = ref('')
 const saving = ref(false)
 
-function onToggle(event: Event) {
-  if ((event as ToggleEvent).newState === 'open') {
-    title.value = ''
-    void nextTick(() => input.value?.focus())
-  }
+/** Adds a new item in edit mode at the end of the list. */
+async function startAdding() {
+  title.value = ''
+  adding.value = true
+  await nextTick()
+  input.value?.focus()
+  input.value?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
+function cancel() {
+  adding.value = false
+  title.value = ''
 }
 
 async function submit() {
   const value = title.value.trim()
-  if (!value || saving.value) return
+  if (saving.value) return
+  if (!value) {
+    cancel()
+    return
+  }
   saving.value = true
   try {
     const board = await create(value)
-    popover.value?.hidePopover()
+    cancel()
     await navigateTo(`/boards/${board.id}`)
   }
   catch (error) {
     toasts.show(errorMessage(error))
+    input.value?.focus()
   }
   finally {
     saving.value = false
@@ -38,6 +50,7 @@ async function submit() {
 <template>
   <nav
     class="dock glass"
+    :class="{ editing: adding }"
     aria-label="Paneles"
   >
     <ul class="items">
@@ -59,11 +72,39 @@ async function submit() {
           <span class="label">{{ board.title }}</span>
         </NuxtLink>
       </li>
+      <li v-if="adding">
+        <form
+          class="item new-item"
+          @submit.prevent="submit"
+        >
+          <span
+            class="badge new-badge"
+            aria-hidden="true"
+          >{{ title.trim() ? initials(title) : '…' }}</span>
+          <label
+            class="visually-hidden"
+            for="new-board-title"
+          >Título del panel nuevo</label>
+          <input
+            id="new-board-title"
+            ref="input"
+            v-model="title"
+            class="new-input"
+            :maxlength="LIMITS.boardTitle"
+            placeholder="Panel nuevo"
+            enterkeyhint="done"
+            :disabled="saving"
+            @blur="submit"
+            @keydown.esc.prevent="cancel"
+          >
+        </form>
+      </li>
     </ul>
     <button
+      v-if="!adding"
       class="item add"
-      popovertarget="new-board"
       title="Panel nuevo"
+      @click="startAdding"
     >
       <span
         class="badge add-badge"
@@ -71,48 +112,6 @@ async function submit() {
       >＋</span>
       <span class="label">Panel nuevo</span>
     </button>
-
-    <div
-      id="new-board"
-      ref="popover"
-      popover
-      class="new-board"
-      @toggle="onToggle"
-    >
-      <form @submit.prevent="submit">
-        <label
-          class="field"
-          for="new-board-title"
-        >
-          <span>Título del panel nuevo</span>
-          <input
-            id="new-board-title"
-            ref="input"
-            v-model="title"
-            class="input"
-            :maxlength="LIMITS.boardTitle"
-            placeholder="Por ejemplo, Jardín"
-            required
-          >
-        </label>
-        <div class="actions">
-          <button
-            type="button"
-            class="btn"
-            popovertarget="new-board"
-            popovertargetaction="hide"
-          >
-            Cancelar
-          </button>
-          <button
-            class="btn btn-primary"
-            :disabled="saving"
-          >
-            Crear
-          </button>
-        </div>
-      </form>
-    </div>
   </nav>
 </template>
 
@@ -224,20 +223,29 @@ async function submit() {
 .dock:focus-within .item { gap: 0.6rem; }
 .items li:first-child .item { margin-top: 0; }
 
-.new-board {
-  margin: auto;
-  width: min(22rem, calc(100vw - 2rem));
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: 20px;
+/* New board being typed: the dock stays unfolded while editing. */
+.dock.editing { background: var(--surface); box-shadow: var(--shadow-lift), 0 0 0 1px var(--border); }
+.dock.editing .label { max-width: 12rem; opacity: 1; padding-right: 0.75rem; }
+.dock.editing .item { gap: 0.6rem; }
+.new-item { cursor: default; background: var(--accent-soft); }
+.new-item:hover { background: var(--accent-soft); }
+.new-badge {
   background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 16px 50px rgb(0 0 0 / 0.3);
+  color: var(--accent);
+  border: 2px dashed var(--accent);
+  animation: pop-in 0.2s ease-out;
 }
-.new-board:popover-open { animation: pop-in 0.18s ease-out; }
-.new-board::backdrop { background: rgb(43 33 64 / 0.35); backdrop-filter: blur(2px); }
-.new-board form { display: grid; gap: 0.75rem; }
-.actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.new-input {
+  width: 11rem;
+  min-height: 40px;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-weight: 700;
+  outline: none;
+}
+.new-input::placeholder { color: var(--text-muted); font-weight: 600; }
 
 @media (max-width: 720px) {
   .dock {
@@ -270,5 +278,11 @@ async function submit() {
   .dock:focus-within .item[aria-current="page"] { gap: 0.5rem; }
   .dock:hover .item[aria-current="page"] .label,
   .dock:focus-within .item[aria-current="page"] .label { max-width: 9rem; opacity: 1; padding-right: 0.75rem; }
+  /* Editing on a phone: only the new item unfolds; the rest stay compact. */
+  .dock.editing .item:not(.new-item) { gap: 0; }
+  .dock.editing .label { max-width: 0; opacity: 0; padding-right: 0; }
+  .dock.editing .item[aria-current="page"] { gap: 0; }
+  .new-item { gap: 0.4rem; }
+  .new-input { width: 9rem; }
 }
 </style>
