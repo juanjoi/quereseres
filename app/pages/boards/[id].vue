@@ -199,14 +199,23 @@ function dropOnTab(status: Status, event: SortableEvent) {
         >
           {{ label.name }}
         </button>
+        <span
+          v-if="store.labels.value.length && store.people.value.length"
+          class="divider"
+          aria-hidden="true"
+        />
         <button
           v-for="person in store.people.value"
           :key="person.id"
-          class="chip"
-          :style="colorStyle(person.color)"
+          class="person-chip"
           :aria-pressed="store.filters.personIds.includes(person.id)"
           @click="toggleFilter(store.filters.personIds, person.id)"
         >
+          <span
+            class="person-avatar"
+            :style="colorStyle(person.color)"
+            aria-hidden="true"
+          >{{ initials(person.name) }}</span>
           {{ person.name }}
         </button>
       </div>
@@ -320,7 +329,8 @@ function dropOnTab(status: Status, event: SortableEvent) {
 .rename { width: min(24rem, 100%); }
 .rename .input { text-align: center; font-size: 1.3rem; font-weight: 800; }
 .filters { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: center; }
-.filters .chip { flex: none; max-width: none; }
+.filters .chip, .filters .person-chip { flex: none; max-width: none; }
+.divider { flex: none; align-self: center; width: 1px; height: 1.5rem; margin: 0 0.25rem; background: var(--border); }
 
 .tabs { display: none; }
 .columns {

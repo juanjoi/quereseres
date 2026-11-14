@@ -202,12 +202,16 @@ defineExpose({ open })
             v-for="person in people"
             :key="person.id"
             type="button"
-            class="chip"
-            :style="colorStyle(person.color)"
+            class="person-chip"
             :aria-pressed="personIds.includes(person.id)"
             :disabled="readonly"
             @click="toggle(personIds, person.id)"
           >
+            <span
+              class="person-avatar"
+              :style="colorStyle(person.color)"
+              aria-hidden="true"
+            >{{ initials(person.name) }}</span>
             {{ person.name }}
           </button>
         </div>

@@ -140,10 +140,24 @@ async function remove(item: Item) {
         </div>
       </form>
       <template v-else>
-        <span class="grow"><span
-          class="chip"
-          :style="colorStyle(item.color)"
-        >{{ item.name }}</span></span>
+        <span class="grow">
+          <span
+            v-if="resource === 'people'"
+            class="person-chip"
+          >
+            <span
+              class="person-avatar"
+              :style="colorStyle(item.color)"
+              aria-hidden="true"
+            >{{ initials(item.name) }}</span>
+            {{ item.name }}
+          </span>
+          <span
+            v-else
+            class="chip"
+            :style="colorStyle(item.color)"
+          >{{ item.name }}</span>
+        </span>
         <button
           class="btn"
           @click="edit(item)"
@@ -166,5 +180,5 @@ async function remove(item: Item) {
 .new { padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .new .btn { justify-self: start; }
 .row { display: flex; gap: 0.5rem; }
-.chip { font-size: 0.95rem; }
+.chip, .person-chip { font-size: 0.95rem; }
 </style>
