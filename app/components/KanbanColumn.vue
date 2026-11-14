@@ -12,6 +12,7 @@ const props = defineProps<{
 const emit = defineEmits<{ open: [task: Task] }>()
 
 const store = useBoardView()
+const coarse = useCoarsePointer()
 
 // Local copy for the drag library; the store stays the source of truth.
 const list = ref<Task[]>([])
@@ -63,6 +64,7 @@ async function quickAdd() {
     </h2>
 
     <VueDraggable
+      :key="coarse ? 'touch' : 'mouse'"
       v-model="list"
       class="cards"
       tag="div"
@@ -71,7 +73,8 @@ async function quickAdd() {
       :disabled="readonly"
       :sort="!isDone"
       :animation="150"
-      :delay="250"
+      :handle="coarse ? '.drag-handle' : undefined"
+      :delay="coarse ? 0 : 250"
       :delay-on-touch-only="true"
       :touch-start-threshold="6"
       :force-fallback="true"

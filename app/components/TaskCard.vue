@@ -12,6 +12,7 @@ const props = defineProps<{
 const emit = defineEmits<{ open: [] }>()
 
 const store = useBoardView()
+const coarse = useCoarsePointer()
 const menuId = computed(() => `menu-${props.task.id}`)
 const menu = ref<HTMLElement>()
 const pending = computed(() => props.task.id.startsWith('tmp-'))
@@ -36,6 +37,46 @@ function act(action: () => unknown) {
     :style="stripe"
     :data-id="task.id"
   >
+    <span
+      v-if="coarse && !readonly && !pending"
+      class="drag-handle"
+      aria-hidden="true"
+      title="Arrastrar"
+    >
+      <svg
+        viewBox="0 0 10 16"
+        width="10"
+        height="16"
+      >
+        <circle
+          cx="2"
+          cy="2"
+          r="1.6"
+        /><circle
+          cx="8"
+          cy="2"
+          r="1.6"
+        />
+        <circle
+          cx="2"
+          cy="8"
+          r="1.6"
+        /><circle
+          cx="8"
+          cy="8"
+          r="1.6"
+        />
+        <circle
+          cx="2"
+          cy="14"
+          r="1.6"
+        /><circle
+          cx="8"
+          cy="14"
+          r="1.6"
+        />
+      </svg>
+    </span>
     <button
       class="card-main"
       :aria-label="`${task.title}. Abrir detalle`"
@@ -163,6 +204,23 @@ function act(action: () => unknown) {
   font-weight: 800;
   vertical-align: 0.1em;
 }
+/* Touch screens: the handle owns the gesture, so the browser does not scroll. */
+.drag-handle {
+  flex: none;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-height: var(--tap);
+  margin-left: 5px;
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.drag-handle svg { fill: currentColor; opacity: 0.7; }
+.drag-handle + .card-main { padding-left: 0; }
 .card-main {
   flex: 1;
   min-width: 0;
