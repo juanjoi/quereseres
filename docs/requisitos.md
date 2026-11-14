@@ -38,7 +38,7 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
 - **RF-13** Una tarea cambia de estado arrastrando su tarjeta a otra columna. El flujo normal es *Por hacer* → *En curso* → *Hecho*.
 - **RF-14** También se puede mover hacia atrás, por ejemplo para reabrir una tarea hecha, y saltar columnas. Cada movimiento queda en el historial.
 - **RF-15** En *Por hacer* y *En curso*, las tarjetas se pueden reordenar arrastrando para marcar prioridad. El orden se guarda. Una tarea que llega a estas columnas sin arrastrarla se pone al final.
-- **RF-16** Alternativa al arrastre: desde la tarjeta se puede mover a otra columna con un menú o un botón. Necesario para usarla con teclado o lector de pantalla, y cómodo en un móvil pequeño.
+- **RF-16** Alternativa al arrastre: con el foco en una tarjeta, Alt + flechas la llevan a la columna de al lado o la suben y bajan en la suya. Necesario para usarla con teclado o lector de pantalla. En un móvil pequeño se arrastra a la pestaña de otra columna.
 - **RF-17** La tarjeta muestra el título, las etiquetas con su color y las personas asignadas (iniciales o avatar con color).
 - **RF-18** La columna *Hecho* se ordena por fecha de llegada, la más reciente arriba. Como crece sin parar, por defecto muestra las tareas terminadas en los últimos 14 días y un enlace para ver el resto.
 
@@ -47,7 +47,7 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
 - **RF-20** Cada tarea guarda un registro con fecha y hora de su creación y de cada cambio de estado, con el estado de origen y el de destino.
 - **RF-21** También se registran la edición, la eliminación y la restauración. Reordenar dentro de la misma columna no se registra, porque solo sería ruido.
 - **RF-22** El historial solo crece: no se edita ni se borra mientras exista la tarea.
-- **RF-23** El historial de una tarea se despliega en su propia tarjeta, desde su menú.
+- **RF-23** El historial de una tarea se despliega en su propia tarjeta, con su botón.
 - **RF-24** **(propuesta)** Cuando haya inicio de sesión en el servidor, cada entrada guarda también quién hizo el cambio.
 
 ### Etiquetas

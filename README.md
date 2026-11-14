@@ -8,7 +8,7 @@ Aplicación sencilla y rápida para llevar las tareas pendientes de casa en tabl
 | --- | --- |
 | Varios paneles, cada uno con tres columnas: *Por hacer*, *En curso* y *Hecho*; se archivan y se recuperan | Hecho |
 | Tareas con título, etiquetas y personas asignadas; creación rápida al pie de *Por hacer* | Hecho |
-| Mover tareas arrastrando la tarjeta, con ratón, dedo o lápiz, o desde su menú con el teclado | Hecho |
+| Mover tareas arrastrando la tarjeta, con ratón, dedo o lápiz, o con el teclado | Hecho |
 | En el móvil, una columna a la vez con pestañas, que también aceptan tarjetas | Hecho |
 | Filtrar el tablero por etiqueta y por persona | Hecho |
 | Historial de cada tarea: creación, cambios de estado, ediciones, eliminación y restauración | Hecho |

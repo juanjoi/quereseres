@@ -13,8 +13,6 @@ const props = defineProps<{
 const store = useBoardView()
 const coarse = useCoarsePointer()
 const toasts = useToasts()
-const menuId = computed(() => `menu-${props.task.id}`)
-const menu = ref<HTMLElement>()
 const pending = computed(() => props.task.id.startsWith('tmp-'))
 const editable = computed(() => !props.readonly && !pending.value)
 
@@ -27,9 +25,23 @@ const stripe = computed(() => {
   return color ? { '--stripe': `var(--${color}-fg)` } : undefined
 })
 
-function act(action: () => unknown) {
-  menu.value?.hidePopover()
-  void action()
+// Keyboard alternative to dragging (RF-16): Alt + arrows move the card
+// to the next column or one place up or down, and keep the focus on it.
+async function onKeydown(event: KeyboardEvent) {
+  if (!editable.value || !event.altKey || editing.value) return
+  const task = props.task
+  const index = STATUSES.indexOf(task.status)
+  let action: (() => Promise<unknown>) | undefined
+  if (event.key === 'ArrowLeft' && index > 0) action = () => store.moveTask(task.id, STATUSES[index - 1]!)
+  else if (event.key === 'ArrowRight' && index < STATUSES.length - 1) action = () => store.moveTask(task.id, STATUSES[index + 1]!)
+  else if (event.key === 'ArrowUp' && task.status !== 'DONE' && !props.first) action = () => store.shiftTask(task, -1)
+  else if (event.key === 'ArrowDown' && task.status !== 'DONE' && !props.last) action = () => store.shiftTask(task, 1)
+  if (!action) return
+  event.preventDefault()
+  const promise = action()
+  await nextTick()
+  document.querySelector<HTMLElement>(`.card[data-id="${task.id}"] .title`)?.focus()
+  await promise
 }
 
 // Title, edited in place (RF-12)
@@ -110,6 +122,7 @@ async function toggleHistory() {
     :class="{ pending, done: task.status === 'DONE', striped: stripe, editing }"
     :style="stripe"
     :data-id="task.id"
+    @keydown="onKeydown"
   >
     <span
       v-if="coarse && editable"
@@ -173,6 +186,7 @@ async function toggleHistory() {
         class="title"
         :disabled="!editable"
         :title="editable ? 'Cambiar el título' : undefined"
+        :aria-keyshortcuts="editable ? 'Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown' : undefined"
         @click="startEditing"
       >
         <span
@@ -257,68 +271,50 @@ async function toggleHistory() {
       </section>
     </div>
 
-    <template v-if="!pending">
+    <div
+      v-if="!pending"
+      class="actions no-drag"
+    >
       <button
-        class="btn btn-ghost btn-icon card-menu no-drag"
-        :popovertarget="menuId"
-        :aria-label="`Acciones de «${task.title}»`"
+        type="button"
+        class="action"
+        :aria-pressed="showHistory"
+        :aria-label="`Historial de «${task.title}»`"
+        :title="showHistory ? 'Ocultar historial' : 'Ver historial'"
+        @click="toggleHistory"
       >
-        <span aria-hidden="true">⋮</span>
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          aria-hidden="true"
+        >
+          <path d="M3 12a9 9 0 1 0 3-6.7" />
+          <path d="M3 4v5h5" />
+          <path d="M12 7v5l3 2" />
+        </svg>
       </button>
-      <div
-        :id="menuId"
-        ref="menu"
-        popover
-        class="popover no-drag"
+      <button
+        v-if="!readonly"
+        type="button"
+        class="action danger"
+        :aria-label="`Eliminar «${task.title}»`"
+        title="Eliminar"
+        @click="store.deleteTask(task)"
       >
-        <p class="popover-title">
-          {{ task.title }}
-        </p>
-        <template v-if="!readonly">
-          <template
-            v-for="status in STATUSES"
-            :key="status"
-          >
-            <button
-              v-if="status !== task.status"
-              class="btn btn-ghost"
-              @click="act(() => store.moveTask(task.id, status))"
-            >
-              Mover a {{ STATUS_NAMES[status] }}
-            </button>
-          </template>
-          <template v-if="task.status !== 'DONE'">
-            <button
-              class="btn btn-ghost"
-              :disabled="first"
-              @click="act(() => store.shiftTask(task, -1))"
-            >
-              Subir
-            </button>
-            <button
-              class="btn btn-ghost"
-              :disabled="last"
-              @click="act(() => store.shiftTask(task, 1))"
-            >
-              Bajar
-            </button>
-          </template>
-        </template>
-        <button
-          class="btn btn-ghost"
-          @click="act(toggleHistory)"
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          aria-hidden="true"
         >
-          {{ showHistory ? 'Ocultar historial' : 'Ver historial' }}
-        </button>
-        <button
-          v-if="!readonly"
-          class="btn btn-ghost btn-danger"
-          @click="act(() => store.deleteTask(task))"
-        >
-          Eliminar
-        </button>
-      </div>
-    </template>
+          <path d="M4 7h16" />
+          <path d="M10 11v6M14 11v6" />
+          <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" />
+          <path d="M9 7V4h6v3" />
+        </svg>
+      </button>
+    </div>
   </article>
 </template>
 
@@ -432,19 +428,37 @@ async function toggleHistory() {
 .history ol { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
 .history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.5rem; }
 .history p { margin: 0; }
-.card-menu { flex: none; color: var(--text-muted); }
-.popover {
-  margin: auto;
-  padding: 0.5rem;
-  min-width: min(18rem, calc(100vw - 2rem));
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 10px 40px rgb(0 0 0 / 0.3);
+.actions {
+  flex: none;
+  display: flex;
+  gap: 0.1rem;
+  padding: 0.35rem 0.35rem 0 0;
 }
-.popover:popover-open { display: grid; gap: 0.25rem; }
-.popover::backdrop { background: rgb(15 23 42 / 0.35); }
-.popover .btn { justify-content: flex-start; }
-.popover-title { margin: 0.25rem 0.75rem 0.5rem; font-weight: 600; overflow-wrap: anywhere; }
+.action {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+.action svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card:hover .action,
+.card:focus-within .action,
+.action[aria-pressed="true"] { opacity: 1; }
+.action:hover,
+.action:focus-visible,
+.action[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.action.danger:hover,
+.action.danger:focus-visible { background: var(--red-bg); color: var(--red-fg); }
+.action:active { transform: scale(0.9); }
+@media (pointer: coarse) {
+  .action { width: 2.5rem; height: 2.5rem; opacity: 0.8; }
+}
 </style>

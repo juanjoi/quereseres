@@ -17,7 +17,7 @@
 | Un panel archivado se consulta en solo lectura desde el menú, y desde ahí se desarchiva o se borra (RF-04) | Lo archivado es para no tocarlo; si hace falta cambiar algo, se desarchiva antes |
 | Borrar un panel borra también sus tareas de la papelera | El borrado definitivo es un paso deliberado y debe dejarlo todo limpio. Por eso RF-53 solo pregunta adónde restaurar cuando el panel está archivado |
 | La `version` del panel solo sube con sus propios cambios (título y archivado); `updatedAt` sí cambia con sus tareas | Si subiera con cada tarea, renombrar o archivar un panel chocaría con cualquier movimiento de otra persona |
-| *Hecho* se ordena por la fecha de llegada, la más reciente arriba, y no se reordena a mano (RF-15, RF-18) | Lo hecho no necesita prioridad, y ver arriba lo último terminado es lo útil. En las otras columnas, una tarea que llega sin arrastrarla, por el menú o al restaurarla, se pone al final, igual que al crearla |
+| *Hecho* se ordena por la fecha de llegada, la más reciente arriba, y no se reordena a mano (RF-15, RF-18) | Lo hecho no necesita prioridad, y ver arriba lo último terminado es lo útil. En las otras columnas, una tarea que llega sin arrastrarla, con el teclado o al restaurarla, se pone al final, igual que al crearla |
 | Una etiqueta creada al escribirla en una tarea recibe el color menos usado de la paleta (RF-31) | Crearla no interrumpe a quien escribe, y el color se cambia después si se quiere |
 | Las personas solo se crean desde su pantalla de gestión (RF-41) | Son pocas y estables: crearlas al escribir solo daría duplicados por erratas |
 | Mover tareas entre paneles queda fuera de la primera versión | No sale de la idea inicial; está en las [ampliaciones posibles](requisitos.md#ampliaciones-posibles) |
