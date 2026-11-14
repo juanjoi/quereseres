@@ -66,4 +66,20 @@ Por variables de entorno:
 
 ## Despliegue
 
-Al etiquetar una versión `vX.Y.Z`, GitHub Actions publica la imagen en GitHub Container Registry. La imagen escucha en el puerto 3000, guarda los datos en el volumen `/data`, corre con el usuario `node` y tiene *healthcheck* sobre `/health`.
+Al etiquetar una versión `vX.Y.Z`, GitHub Actions publica la imagen `ghcr.io/juanjoi/quereseres` en GitHub Container Registry. La imagen escucha en el puerto 3000, guarda los datos en el volumen `/data`, corre con el usuario `node` y tiene *healthcheck* sobre `/health`.
+
+En [`deploy/`](deploy/) hay dos configuraciones de Docker Compose detrás de Traefik, con HTTPS para que la PWA se pueda instalar:
+
+| Fichero | Para qué |
+| --- | --- |
+| `compose.yaml` | Servidor sin proxy: levanta Traefik, que pide el certificado a Let's Encrypt y redirige HTTP a HTTPS. Necesita un nombre DNS público que apunte al servidor y los puertos 80 y 443 abiertos |
+| `compose.existing-traefik.yaml` | Servidor que ya tiene Traefik: solo la aplicación, con sus etiquetas, en la red de Traefik |
+
+Pasos:
+
+1. Copiar `deploy/.env.example` a `deploy/.env` y rellenarlo: el nombre de la aplicación y, según el caso, el email para Let's Encrypt o la red, el *entrypoint* y el *certresolver* del Traefik que ya existe.
+2. Desde `deploy/`, `docker compose up -d`, o `docker compose -f compose.existing-traefik.yaml up -d`.
+
+Los datos quedan en el volumen `quereseres_data`, que conviene incluir en las copias de seguridad. Los cambios solo se aceptan desde `https://` más el nombre configurado (`NUXT_ALLOWED_ORIGINS`).
+
+Sin inicio de sesión, cualquiera que llegue a la aplicación puede usarla: publicarla en Internet sin protegerla delante, por ejemplo con un *middleware* de autenticación de Traefik o una VPN, la deja abierta a todos.

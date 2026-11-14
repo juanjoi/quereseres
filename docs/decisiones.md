@@ -22,6 +22,7 @@
 | Las personas solo se crean desde su pantalla de gestión (RF-41) | Son pocas y estables: crearlas al escribir solo daría duplicados por erratas |
 | Mover tareas entre paneles queda fuera de la primera versión | No sale de la idea inicial; está en las [ampliaciones posibles](requisitos.md#ampliaciones-posibles) |
 | Orígenes permitidos (RNF-42) en una variable de entorno con una lista; si no se configura, el `Origin` debe coincidir con el host de la petición, tal como lo pasa el proxy | Funciona sin configurar con un solo nombre, y admite varios, como uno para la red de casa y otro para la VPN |
+| El repositorio incluye un despliegue de ejemplo con Traefik: uno que lo levanta con Let's Encrypt y otro para un Traefik que ya existe | La PWA solo funciona sobre HTTPS, y Traefik es el proxy del servidor de casa. Los ejemplos van con valores de ejemplo y variables de entorno, sin datos de ninguna casa |
 | La PWA entra en la primera versión aunque el servidor vaya por HTTP | El *service worker* se activa solo en HTTPS o en `localhost`: se prueba en desarrollo y funcionará en cuanto haya HTTPS, sin tocar el código |
 | CSS propio con variables, sin librería de componentes ni de utilidades | La interfaz es pequeña, y así la carga inicial sigue siendo ligera (RNF-05) y el modo oscuro sale de cambiar las variables |
 | Identificadores ULID generados con una función propia | Se ordenan por fecha, se leen bien en las URL y caben en pocas líneas sin dependencia |

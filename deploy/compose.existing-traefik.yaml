@@ -1,0 +1,32 @@
+# Quereseres on a host that already runs Traefik.
+# PROXY_NETWORK is the Docker network Traefik reads from; the entry point
+# and certificate resolver are the ones defined in that Traefik.
+# Run: docker compose -f compose.existing-traefik.yaml up -d
+name: quereseres
+
+services:
+  quereseres:
+    image: ghcr.io/juanjoi/quereseres:${QUERESERES_VERSION:-1.1.0}
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ:-UTC}
+      - NUXT_TRASH_RETENTION_DAYS=${TRASH_RETENTION_DAYS:-30}
+      - NUXT_ALLOWED_ORIGINS=https://${QUERESERES_HOST:?set QUERESERES_HOST in .env}
+    volumes:
+      - data:/data
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.quereseres.rule=Host(`${QUERESERES_HOST}`)
+      - traefik.http.routers.quereseres.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.quereseres.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      - traefik.http.services.quereseres.loadbalancer.server.port=3000
+    networks:
+      - proxy
+
+volumes:
+  data:
+
+networks:
+  proxy:
+    name: ${PROXY_NETWORK:-proxy}
+    external: true

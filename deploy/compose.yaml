@@ -1,0 +1,55 @@
+# Quereseres behind Traefik, with HTTPS from Let's Encrypt.
+# Needs a public DNS name pointing to this host and ports 80 and 443 open.
+# Copy .env.example to .env, fill it in and run: docker compose up -d
+name: quereseres
+
+services:
+  traefik:
+    image: traefik:v3.7.17
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=quereseres-proxy
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:?set ACME_EMAIL in .env}
+      - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.letsencrypt.acme.tlschallenge=true
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt:/letsencrypt
+    networks:
+      - proxy
+
+  quereseres:
+    image: ghcr.io/juanjoi/quereseres:${QUERESERES_VERSION:-1.1.0}
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ:-UTC}
+      - NUXT_TRASH_RETENTION_DAYS=${TRASH_RETENTION_DAYS:-30}
+      - NUXT_ALLOWED_ORIGINS=https://${QUERESERES_HOST:?set QUERESERES_HOST in .env}
+    volumes:
+      # Data file, its previous copy and the copies made before each import.
+      - data:/data
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.quereseres.rule=Host(`${QUERESERES_HOST}`)
+      - traefik.http.routers.quereseres.entrypoints=websecure
+      - traefik.http.routers.quereseres.tls.certresolver=letsencrypt
+      - traefik.http.services.quereseres.loadbalancer.server.port=3000
+    networks:
+      - proxy
+
+volumes:
+  data:
+  letsencrypt:
+
+networks:
+  proxy:
+    name: quereseres-proxy
