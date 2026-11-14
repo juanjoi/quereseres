@@ -94,8 +94,9 @@ li { flex: none; }
   align-items: center;
   min-height: var(--tap);
   padding: 0 0.9rem;
-  border-radius: var(--radius);
+  border-radius: 999px;
   color: var(--text);
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
   max-width: 14rem;
@@ -103,6 +104,6 @@ li { flex: none; }
   text-overflow: ellipsis;
 }
 .board-link:hover { background: var(--surface-2); }
-.board-link[aria-current="page"] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.board-link[aria-current="page"] { background: var(--accent); color: var(--accent-text); box-shadow: 0 3px 0 rgb(0 0 0 / 0.15); }
 .input { width: 12rem; }
 </style>

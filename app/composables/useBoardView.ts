@@ -176,6 +176,9 @@ export function useBoardView() {
     const optimistic: Task = { ...task, status, position: localPosition(column, neighbours) }
     if (status !== task.status) optimistic.statusChangedAt = new Date().toISOString()
     replaceTask(optimistic)
+    if (status === 'DONE' && original.status !== 'DONE') {
+      void nextTick(() => celebrate(document.querySelector(`[data-id="${taskId}"]`)))
+    }
 
     try {
       const result = await api<TaskMoveResult>(`/api/tasks/${taskId}/move`, {
@@ -210,7 +213,7 @@ export function useBoardView() {
     try {
       await api(`/api/tasks/${task.id}`, { method: 'DELETE', version: task.version })
       await wrote()
-      toasts.show('Tarea enviada a la papelera.', { label: 'Deshacer', run: () => void restoreTask(task) })
+      toasts.show('🗑️ Tarea enviada a la papelera.', { label: 'Deshacer', run: () => void restoreTask(task) })
     }
     catch (error) {
       await fail(error)

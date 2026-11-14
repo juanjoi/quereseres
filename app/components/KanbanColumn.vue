@@ -47,12 +47,17 @@ async function quickAdd() {
 <template>
   <section
     class="column"
+    :class="`status-${status}`"
     :aria-labelledby="`column-${status}`"
   >
     <h2
       :id="`column-${status}`"
       class="column-title"
     >
+      <span
+        class="emoji"
+        aria-hidden="true"
+      >{{ STATUS_EMOJI[status] }}</span>
       {{ STATUS_NAMES[status] }}
       <span class="count">{{ tasks.length }}</span>
     </h2>
@@ -98,7 +103,7 @@ async function quickAdd() {
       v-if="!tasks.length"
       class="empty-column"
     >
-      {{ status === 'TODO' ? 'Nada pendiente.' : 'Sin tareas.' }}
+      {{ EMPTY_COLUMN[status] }}
     </p>
 
     <form
@@ -132,41 +137,66 @@ async function quickAdd() {
 
 <style scoped>
 .column {
+  --col-bg: var(--column);
+  --col-edge: var(--border);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   min-width: 0;
-  padding: 0.5rem;
-  background: var(--column);
-  border-radius: 14px;
+  padding: 0.6rem;
+  background: var(--col-bg);
+  border-radius: 20px;
+  border-top: 5px solid var(--col-edge);
 }
+.status-TODO { --col-bg: var(--todo-bg); --col-edge: var(--todo-edge); }
+.status-IN_PROGRESS { --col-bg: var(--doing-bg); --col-edge: var(--doing-edge); }
+.status-DONE { --col-bg: var(--done-bg); --col-edge: var(--done-edge); }
 .column-title {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.5rem;
-  font-size: 1rem;
+  gap: 0.45rem;
+  padding: 0.25rem 0.4rem;
+  font-size: 1.05rem;
 }
+.emoji { font-size: 1.2rem; }
 .count {
+  margin-left: auto;
+  min-width: 1.75rem;
+  text-align: center;
   font-size: 0.8rem;
-  font-weight: 600;
-  padding: 0 0.5rem;
+  font-weight: 800;
+  padding: 0.1rem 0.5rem;
   border-radius: 999px;
-  background: var(--surface-2);
+  background: var(--surface);
   color: var(--text-muted);
 }
 .cards {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  min-height: 3rem;
+  min-height: 3.5rem;
   flex: 1;
 }
-.empty-column { margin: -3rem 0 0; min-height: 3rem; display: grid; place-items: center; color: var(--text-muted); font-size: 0.875rem; pointer-events: none; }
-.quick-add .input { background: transparent; border-style: dashed; }
+.empty-column {
+  margin: -3.5rem 0 0;
+  min-height: 3.5rem;
+  display: grid;
+  place-items: center;
+  padding: 0 0.5rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+.quick-add .input {
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
+  border: 2px dashed var(--col-edge);
+  font-weight: 600;
+}
+.quick-add .input::placeholder { color: var(--text-muted); }
 .quick-add .input:focus { background: var(--surface); border-style: solid; }
 .more { font-size: 0.875rem; color: var(--text-muted); }
-:deep(.ghost) { opacity: 0.4; }
-:deep(.chosen) { box-shadow: 0 0 0 2px var(--accent); }
-:deep(.drag) { transform: rotate(2deg); }
+:deep(.ghost) { opacity: 0.35; border-style: dashed; }
+:deep(.chosen) { box-shadow: 0 0 0 3px var(--accent); }
+:deep(.drag) { transform: rotate(3deg) scale(1.03); box-shadow: var(--shadow-lift); }
 </style>

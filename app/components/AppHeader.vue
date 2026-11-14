@@ -12,7 +12,16 @@ watch(() => route.fullPath, () => {
     <NuxtLink
       to="/"
       class="brand"
-    >Quereseres</NuxtLink>
+      aria-label="Quereseres, inicio"
+    >
+      <img
+        src="/favicon.svg"
+        alt=""
+        width="30"
+        height="30"
+      >
+      <span class="brand-name">Quereseres</span>
+    </NuxtLink>
     <BoardsBar class="bar" />
     <details
       ref="menu"
@@ -45,10 +54,23 @@ watch(() => route.fullPath, () => {
   gap: 0.5rem;
   padding: 0.25rem 0.5rem;
   padding-top: max(0.25rem, env(safe-area-inset-top));
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
-.brand { font-weight: 800; color: var(--text); text-decoration: none; padding: 0 0.5rem; }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: var(--tap);
+  padding: 0 0.5rem 0 0.25rem;
+  font-weight: 900;
+  font-size: 1.1rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+.brand img { transition: transform 0.3s ease; }
+.brand:hover img { transform: rotate(-10deg) scale(1.08); }
 .bar { flex: 1; min-width: 0; }
 .menu { position: relative; }
 .menu summary { list-style: none; }
@@ -77,6 +99,6 @@ watch(() => route.fullPath, () => {
 }
 .menu-list a:hover { background: var(--surface-2); }
 @media (max-width: 480px) {
-  .brand { display: none; }
+  .brand-name { display: none; }
 }
 </style>

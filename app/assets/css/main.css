@@ -1,21 +1,30 @@
 /* Design tokens. Dark mode follows the system (RNF-03). */
 :root {
   color-scheme: light dark;
-  --bg: #f1f5f9;
+  --bg: #fdf6ec;
+  --bg-dots: rgb(124 58 237 / 0.07);
   --surface: #ffffff;
-  --surface-2: #e2e8f0;
-  --column: #e8edf3;
-  --text: #0f172a;
-  --text-muted: #475569;
-  --border: #cbd5e1;
-  --accent: #2563eb;
+  --surface-2: #f3ece2;
+  --column: #f6efe4;
+  --text: #2b2140;
+  --text-muted: #6b6280;
+  --border: #e6dccd;
+  --accent: #7c3aed;
+  --accent-soft: #ede9fe;
   --accent-text: #ffffff;
-  --danger: #b91c1c;
-  --focus: #2563eb;
-  --shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 1px 3px rgb(15 23 42 / 0.06);
-  --radius: 10px;
+  --sun: #f97316;
+  --danger: #c2410c;
+  --focus: #7c3aed;
+  --shadow: 0 1px 0 rgb(43 33 64 / 0.06), 0 2px 6px rgb(43 33 64 / 0.06);
+  --shadow-lift: 0 6px 18px rgb(43 33 64 / 0.14);
+  --radius: 14px;
   --tap: 44px;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", "Quicksand", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Each column has its own tint. */
+  --todo-bg: #fff4d6; --todo-edge: #f5c84c;
+  --doing-bg: #e3f1ff; --doing-edge: #6aaef5;
+  --done-bg: #e2f7e7; --done-edge: #5cc77a;
 
   /* Palette: background and text for chips and avatars. */
   --red-bg: #fee2e2; --red-fg: #991b1b;
@@ -32,17 +41,26 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b1120;
-    --surface: #1e293b;
-    --surface-2: #334155;
-    --column: #111a2e;
-    --text: #e2e8f0;
-    --text-muted: #94a3b8;
-    --border: #334155;
-    --accent: #3b82f6;
-    --danger: #f87171;
-    --focus: #60a5fa;
+    --bg: #17121f;
+    --bg-dots: rgb(196 181 253 / 0.06);
+    --surface: #251d33;
+    --surface-2: #33294a;
+    --column: #1e1829;
+    --text: #efe9fa;
+    --text-muted: #b0a6c4;
+    --border: #3b3053;
+    --accent: #a78bfa;
+    --accent-soft: #3b2d63;
+    --accent-text: #1b1028;
+    --sun: #fb923c;
+    --danger: #fb923c;
+    --focus: #c4b5fd;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-lift: 0 8px 20px rgb(0 0 0 / 0.5);
+
+    --todo-bg: #2d2516; --todo-edge: #b98f22;
+    --doing-bg: #172539; --doing-edge: #3f7fc4;
+    --done-bg: #16291d; --done-edge: #3c9a57;
 
     --red-bg: #7f1d1d; --red-fg: #fecaca;
     --orange-bg: #7c2d12; --orange-fg: #fed7aa;
@@ -61,7 +79,9 @@
 
 html, body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--bg-dots) 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
   color: var(--text);
   font-family: var(--font);
   font-size: 16px;
@@ -71,7 +91,7 @@ html, body {
 
 a { color: var(--accent); }
 
-h1, h2, h3 { margin: 0; line-height: 1.2; }
+h1, h2, h3 { margin: 0; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; }
 
 :focus-visible {
   outline: 3px solid var(--focus);
@@ -105,10 +125,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
   text-decoration: none;
   color: var(--text);
 }
+.btn { transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease; font-weight: 600; }
 .btn:hover { background: var(--surface-2); }
+.btn:active:not(:disabled) { transform: scale(0.96); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.btn-primary:hover { background: var(--accent); filter: brightness(1.1); }
+.btn-primary { box-shadow: 0 3px 0 rgb(0 0 0 / 0.15); }
+.btn-primary:hover { background: var(--accent); filter: brightness(1.08); }
 .btn-danger { color: var(--danger); }
 .btn-ghost { border-color: transparent; background: transparent; }
 .btn-icon { padding: 0; }
@@ -134,13 +157,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
   font-size: 0.8rem;
+  font-weight: 600;
   background: var(--chip-bg, var(--gray-bg));
   color: var(--chip-fg, var(--gray-fg));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-button.chip { border: 2px solid transparent; min-height: 32px; cursor: pointer; }
+button.chip { border: 2px solid transparent; min-height: 32px; cursor: pointer; transition: transform 0.12s ease; }
+button.chip:active { transform: scale(0.95); }
 button.chip[aria-pressed="true"] { border-color: currentColor; font-weight: 600; }
 
 .page {
@@ -171,9 +196,22 @@ dialog {
   max-height: calc(100dvh - 2rem);
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 10px 40px rgb(0 0 0 / 0.3);
+  box-shadow: 0 16px 50px rgb(0 0 0 / 0.3);
 }
-dialog::backdrop { background: rgb(15 23 42 / 0.5); }
+dialog[open] { animation: pop-in 0.18s ease-out; }
+dialog::backdrop { background: rgb(43 33 64 / 0.45); backdrop-filter: blur(2px); }
+
+@keyframes pop-in {
+  from { transform: scale(0.94); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

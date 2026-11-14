@@ -27,6 +27,12 @@ async function create() {
 <template>
   <div class="page">
     <template v-if="boards.loaded.value && boards.boards.value.length === 0">
+      <p
+        class="hero"
+        aria-hidden="true"
+      >
+        🏡
+      </p>
       <h1>Te damos la bienvenida a Quereseres</h1>
       <p>Crea un panel para empezar, por ejemplo <em>Casa</em> o <em>Jardín</em>.</p>
       <form
@@ -61,4 +67,6 @@ async function create() {
 
 <style scoped>
 .create { display: flex; gap: 0.5rem; }
+.hero { font-size: 4rem; margin: 2rem 0 0; line-height: 1; animation: pop-in 0.4s ease-out; }
+h1 { font-size: 1.8rem; }
 </style>

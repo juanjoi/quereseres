@@ -12,7 +12,7 @@ export default defineNuxtConfig({
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
         { name: 'description', content: 'Tareas pendientes de casa en tableros kanban' },
-        { name: 'theme-color', content: '#2563eb' },
+        { name: 'theme-color', content: '#7c3aed' },
       ],
       link: [
         { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
@@ -59,8 +59,8 @@ export default defineNuxtConfig({
       display: 'standalone',
       start_url: '/',
       scope: '/',
-      theme_color: '#2563eb',
-      background_color: '#f8fafc',
+      theme_color: '#7c3aed',
+      background_color: '#fdf6ec',
       icons: [
         { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
         { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },

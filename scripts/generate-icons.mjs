@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs'
 import { crc32, deflateSync } from 'node:zlib'
 
-const BG = [37, 99, 235]
+const BG = [124, 58, 237]
 const FG = [255, 255, 255]
 const BARS = [
   { x: 0.2, top: 0.22, bottom: 0.78 },
@@ -103,6 +103,6 @@ const bars = BARS.map(({ x, top, bottom }) =>
 ).join('')
 writeFileSync(
   new URL('favicon.svg', out),
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2563eb"/>${bars}</svg>\n`,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#7c3aed"/>${bars}</svg>\n`,
 )
 console.log('Icons written to public/')

@@ -17,6 +17,10 @@ const menu = ref<HTMLElement>()
 const pending = computed(() => props.task.id.startsWith('tmp-'))
 
 const taskLabels = computed(() => props.task.labelIds.map(id => props.labels.get(id)).filter(l => l !== undefined))
+const stripe = computed(() => {
+  const color = taskLabels.value[0]?.color
+  return color ? { '--stripe': `var(--${color}-fg)` } : undefined
+})
 const taskPeople = computed(() => props.task.personIds.map(id => props.people.get(id)).filter(p => p !== undefined))
 
 function act(action: () => unknown) {
@@ -28,7 +32,8 @@ function act(action: () => unknown) {
 <template>
   <article
     class="card"
-    :class="{ pending }"
+    :class="{ pending, done: task.status === 'DONE', striped: stripe }"
+    :style="stripe"
     :data-id="task.id"
   >
     <button
@@ -36,7 +41,11 @@ function act(action: () => unknown) {
       :aria-label="`${task.title}. Abrir detalle`"
       @click="emit('open')"
     >
-      <span class="title">{{ task.title }}</span>
+      <span class="title"><span
+        v-if="task.status === 'DONE'"
+        class="check"
+        aria-hidden="true"
+      >✓</span>{{ task.title }}</span>
       <span
         v-if="taskLabels.length || taskPeople.length"
         class="meta"
@@ -122,11 +131,38 @@ function act(action: () => unknown) {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
+  overflow: hidden;
+  animation: pop-in 0.2s ease-out;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 .card.pending { opacity: 0.6; }
+.card.striped::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--stripe);
+}
+@media (hover: hover) {
+  .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+}
+.card.done .title { color: var(--text-muted); }
+.check {
+  display: inline-grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: var(--done-edge);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  vertical-align: 0.1em;
+}
 .card-main {
   flex: 1;
   min-width: 0;
@@ -140,7 +176,7 @@ function act(action: () => unknown) {
   cursor: pointer;
   border-radius: var(--radius);
 }
-.title { overflow-wrap: anywhere; }
+.title { overflow-wrap: anywhere; font-weight: 600; }
 .meta { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .labels { display: flex; flex-wrap: wrap; gap: 0.25rem; min-width: 0; }
 .people { display: flex; flex: none; }

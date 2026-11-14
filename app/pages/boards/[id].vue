@@ -216,6 +216,7 @@ function dropOnTab(status: Status, event: SortableEvent) {
           :aria-selected="activeTab === status"
           @click="activeTab = status"
         >
+          <span aria-hidden="true">{{ STATUS_EMOJI[status] }}</span>
           {{ STATUS_NAMES[status] }}
           <span class="count">{{ store.columns.value[status].length }}</span>
         </button>
@@ -260,7 +261,7 @@ function dropOnTab(status: Status, event: SortableEvent) {
   background: var(--amber-bg); color: var(--amber-fg);
 }
 .board-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.board-title { font-size: 1.3rem; }
+.board-title { font-size: 1.6rem; }
 .title-button {
   border: 0; background: transparent; font-weight: 700; padding: 0.25rem 0.5rem;
   border-radius: 8px; cursor: pointer; text-align: left; min-height: var(--tap);
@@ -269,6 +270,7 @@ function dropOnTab(status: Status, event: SortableEvent) {
 .title-button:disabled { cursor: default; color: inherit; }
 .rename { flex: 1; max-width: 24rem; }
 .filters { display: flex; gap: 0.35rem; flex-wrap: wrap; flex: 1; }
+.filters .chip { flex: none; max-width: none; }
 .archive { margin-left: auto; color: var(--text-muted); }
 
 .tabs { display: none; }
@@ -284,19 +286,20 @@ function dropOnTab(status: Status, event: SortableEvent) {
   .tabs {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 0.25rem;
+    gap: 0.35rem;
     position: sticky;
     top: calc(var(--tap) + 0.5rem + env(safe-area-inset-top));
     z-index: 10;
-    background: var(--bg);
-    padding: 0.25rem 0;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    padding: 0.35rem 0;
   }
   .tab-sink { display: grid; }
   .tab-sink > :not(.tab) { display: none; }
   .tab {
     display: flex; align-items: center; justify-content: center; gap: 0.4rem;
-    min-height: var(--tap); border: 1px solid var(--border); border-radius: var(--radius);
-    background: var(--surface); font-weight: 600; cursor: pointer;
+    min-height: var(--tap); border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface); font-weight: 700; font-size: 0.9rem; cursor: pointer;
+    padding: 0 0.4rem; white-space: nowrap;
   }
   .tab[aria-selected="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
   .tab-sink:has(.ghost) .tab, .tab-sink.sortable-over .tab { outline: 3px dashed var(--accent); }

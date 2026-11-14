@@ -55,12 +55,13 @@ function run(id: number, action: () => void) {
   gap: 0.25rem;
   max-width: 32rem;
   padding: 0.25rem 0.25rem 0.25rem 1rem;
-  border-radius: var(--radius);
-  background: #0f172a;
+  border-radius: 999px;
+  background: #2b2140;
   color: #f8fafc;
+  animation: pop-in 0.18s ease-out;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
 }
 .toast .btn { color: #f8fafc; }
 .toast .btn:hover { background: rgb(255 255 255 / 0.1); }
-.toast-action { font-weight: 700; color: #93c5fd !important; }
+.toast-action { font-weight: 800; color: #c4b5fd !important; }
 </style>
