@@ -5,7 +5,7 @@ const loaded = ref(false)
 
 const LAST_BOARD_KEY = 'quereseres:last-board'
 
-/** Active boards for the boards bar (RF-01) and the last one opened on this device (RF-05). */
+/** The boards for the bar at the top (RF-01) and the last one opened on this device (RF-05). */
 export function useBoards() {
   async function load() {
     boards.value = await api<Board[]>('/api/boards')
@@ -20,15 +20,16 @@ export function useBoards() {
 
   /** Keeps the list in step with a board changed elsewhere in the app. */
   function upsert(board: Board) {
-    if (board.archivedAt) {
-      boards.value = boards.value.filter(b => b.id !== board.id)
-    }
-    else if (boards.value.some(b => b.id === board.id)) {
+    if (boards.value.some(b => b.id === board.id)) {
       boards.value = boards.value.map(b => (b.id === board.id ? board : b))
     }
     else {
       boards.value = [...boards.value, board].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     }
+  }
+
+  function remove(id: string) {
+    boards.value = boards.value.filter(b => b.id !== id)
   }
 
   function lastBoardId(): string | null {
@@ -49,5 +50,5 @@ export function useBoards() {
     }
   }
 
-  return { boards: readonly(boards), loaded: readonly(loaded), load, create, upsert, lastBoardId, rememberBoard }
+  return { boards: readonly(boards), loaded: readonly(loaded), load, create, upsert, remove, lastBoardId, rememberBoard }
 }

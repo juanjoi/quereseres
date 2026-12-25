@@ -90,10 +90,6 @@ function toggleLabel(id: string) {
   void store.updateTask(props.task.id, { labelIds: toggled(props.task.labelIds, id) })
 }
 
-function createLabel(name: string) {
-  void store.updateTask(props.task.id, { labelNames: [name] })
-}
-
 function togglePerson(id: string) {
   void store.updateTask(props.task.id, { personIds: toggled(props.task.personIds, id) })
 }
@@ -218,7 +214,6 @@ async function toggleHistory() {
             :selected="task.labelIds"
             :title="`Etiquetas de «${task.title}»`"
             @toggle="toggleLabel"
-            @create="createLabel"
           />
         </div>
         <div
@@ -319,41 +314,43 @@ async function toggleHistory() {
 </template>
 
 <style scoped>
+/*
+ * A row from edge to edge, split from the next by a line, as in the
+ * shopping list. The first label colours a stripe on its left edge.
+ */
 .card {
   position: relative;
   display: flex;
   align-items: flex-start;
+  min-height: 3.5rem;
+  border-bottom: 1px solid var(--border);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-  animation: pop-in 0.2s ease-out;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
 }
 .card.pending { opacity: 0.6; }
 .card.striped::before {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
-  width: 5px;
+  width: 4px;
   background: var(--stripe);
 }
 @media (hover: hover) {
-  .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+  .card:hover { background: color-mix(in srgb, var(--surface-2) 45%, var(--surface)); }
 }
+.card.done { background: var(--surface-done); }
 .check {
   display: inline-grid;
   place-items: center;
-  width: 1.2rem;
-  height: 1.2rem;
-  margin-right: 0.4rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-right: 0.45rem;
   border-radius: 50%;
-  background: var(--done-edge);
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-text);
   font-size: 0.75rem;
   font-weight: 800;
   vertical-align: 0.1em;
@@ -361,29 +358,25 @@ async function toggleHistory() {
 /* Touch screens: the handle owns the gesture, so the browser does not scroll. */
 .drag-handle {
   flex: none;
-  align-self: center;
+  align-self: stretch;
   display: grid;
   place-items: center;
-  width: var(--tap);
-  height: var(--tap);
-  margin: 0.4rem 0.4rem 0.4rem calc(0.4rem + 3px);
-  border-radius: 12px;
-  background: var(--surface-2);
-  color: var(--text-muted);
+  width: 2.25rem;
+  margin-right: -0.5rem;
+  color: var(--border-strong);
   cursor: grab;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
-.drag-handle svg { fill: currentColor; opacity: 0.8; }
-.drag-handle:active { background: var(--accent-soft); color: var(--accent); }
-.drag-handle + .body { padding-left: 0.1rem; }
+.drag-handle svg { fill: currentColor; }
+.drag-handle:active { color: var(--accent); cursor: grabbing; }
 .body {
   flex: 1;
   min-width: 0;
   display: grid;
   gap: 0.45rem;
-  padding: 0.55rem 0.1rem 0.55rem 0.75rem;
+  padding: 0.75rem 0.1rem 0.6rem 1rem;
 }
 .title {
   display: block;
@@ -395,6 +388,7 @@ async function toggleHistory() {
   border-radius: 8px;
   background: transparent;
   color: inherit;
+  font-size: 1.05rem;
   font-weight: 600;
   text-align: left;
   overflow-wrap: anywhere;
@@ -407,9 +401,10 @@ async function toggleHistory() {
   width: calc(100% + 0.5rem);
   margin: -0.15rem -0.25rem;
   padding: 0.1rem 0.25rem;
-  border: 2px solid var(--accent);
-  border-radius: 8px;
+  border: 1px solid var(--accent);
+  border-radius: 0;
   background: var(--surface);
+  font-size: 1.05rem;
   font-weight: 600;
   line-height: 1.4;
   resize: none;
@@ -417,8 +412,8 @@ async function toggleHistory() {
   user-select: text;
   -webkit-user-select: text;
 }
-.card.editing { box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow); }
-.card.done .title { color: var(--text-muted); }
+.card.editing { background: var(--accent-soft); }
+.card.done .title { color: var(--text-muted); font-weight: 500; text-decoration: line-through; text-decoration-thickness: 2px; }
 .meta { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .labels { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; min-width: 0; }
 .people { display: flex; align-items: center; gap: 0.3rem; flex: none; }
@@ -432,7 +427,7 @@ async function toggleHistory() {
   flex: none;
   display: flex;
   gap: 0.1rem;
-  padding: 0.35rem 0.35rem 0 0;
+  padding: 0.5rem 0.4rem 0 0;
 }
 .action {
   display: grid;
@@ -441,7 +436,7 @@ async function toggleHistory() {
   height: 2rem;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: 6px;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;

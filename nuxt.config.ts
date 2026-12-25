@@ -23,10 +23,9 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
-  // Overridable at runtime with NUXT_DATA_DIR, NUXT_TRASH_RETENTION_DAYS and NUXT_ALLOWED_ORIGINS.
+  // Overridable at runtime with NUXT_DATA_DIR and NUXT_ALLOWED_ORIGINS.
   runtimeConfig: {
     dataDir: './data',
-    trashRetentionDays: '30',
     allowedOrigins: '',
   },
   compatibilityDate: '2026-11-01',

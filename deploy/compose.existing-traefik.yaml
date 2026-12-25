@@ -6,11 +6,10 @@ name: quereseres
 
 services:
   quereseres:
-    image: ghcr.io/juanjoi/quereseres:${QUERESERES_VERSION:-1.1.0}
+    image: ghcr.io/juanjoi/quereseres:${QUERESERES_VERSION:-2.0.0}
     restart: unless-stopped
     environment:
       - TZ=${TZ:-UTC}
-      - NUXT_TRASH_RETENTION_DAYS=${TRASH_RETENTION_DAYS:-30}
       - NUXT_ALLOWED_ORIGINS=https://${QUERESERES_HOST:?set QUERESERES_HOST in .env}
     volumes:
       - data:/data

@@ -2,7 +2,9 @@ import {
   STATUSES,
   type Board,
   type BoardView,
+  type Color,
   type Label,
+  type Person,
   type Status,
   type Task,
   type TaskMoveResult,
@@ -44,6 +46,22 @@ function serial<T>(taskId: string, run: () => Promise<T>): Promise<T> {
   return next
 }
 
+/*
+ * Deleted tasks leave the screen at once, but the deletion is only sent when
+ * the Undo notice goes away (RF-51), or when the page closes. Undo just
+ * cancels it, so the task keeps its history.
+ */
+const UNDO_MS = 6000
+const pendingDeletes = new Map<string, ReturnType<typeof setTimeout>>()
+let flushOnClose = false
+
+function sendDelete(taskId: string, keepalive = false) {
+  clearTimeout(pendingDeletes.get(taskId))
+  pendingDeletes.delete(taskId)
+  // No If-Match: it is optional when deleting, and a queued edit may have changed the version.
+  return api(`/api/tasks/${taskId}`, { method: 'DELETE', keepalive })
+}
+
 /** Whether more changes for the task are waiting behind the one running. */
 function moreQueued(taskId: string) {
   return (queued.get(taskId) ?? 0) > 1
@@ -56,7 +74,7 @@ export function useBoardView() {
   const sync = useSync()
 
   const board = computed(() => view.value?.board ?? null)
-  const readonlyBoard = computed(() => Boolean(board.value?.archivedAt) || !sync.online.value)
+  const readonlyBoard = computed(() => !sync.online.value)
   const labels = computed(() => view.value?.labels ?? [])
   const people = computed(() => view.value?.people ?? [])
   const filtering = computed(() => filters.labelIds.length > 0 || filters.personIds.length > 0)
@@ -79,6 +97,7 @@ export function useBoardView() {
   async function load(id: string) {
     const query = showAllDone.value ? '' : `?doneSince=${encodeURIComponent(daysAgo(DONE_DAYS))}`
     const data = await api<BoardView>(`/api/boards/${id}${query}`)
+    data.tasks = data.tasks.filter(task => !pendingDeletes.has(task.id))
     if (view.value?.board.id !== id) {
       filters.labelIds = []
       filters.personIds = []
@@ -125,12 +144,12 @@ export function useBoardView() {
 
   // Board
 
-  async function updateBoard(patch: { title?: string, archived?: boolean }) {
+  async function renameBoard(title: string) {
     if (!view.value) return
     try {
       const updated = await api<Board>(`/api/boards/${view.value.board.id}`, {
         method: 'PATCH',
-        body: patch,
+        body: { title },
         version: view.value.board.version,
       })
       view.value.board = updated
@@ -140,6 +159,23 @@ export function useBoardView() {
     }
     catch (error) {
       await fail(error)
+    }
+  }
+
+  /** Deletes the open board with all its tasks (RF-04). */
+  async function deleteBoard() {
+    if (!view.value) return false
+    const board = view.value.board
+    try {
+      await api(`/api/boards/${board.id}`, { method: 'DELETE', version: board.version })
+      boards.remove(board.id)
+      view.value = null
+      await wrote()
+      return true
+    }
+    catch (error) {
+      await fail(error)
+      return false
     }
   }
 
@@ -161,7 +197,6 @@ export function useBoardView() {
       createdAt: now,
       updatedAt: now,
       statusChangedAt: now,
-      deletedAt: null,
       version: 1,
     }
     view.value.tasks = [...view.value.tasks, temp]
@@ -282,29 +317,92 @@ export function useBoardView() {
     await moveTask(task.id, task.status, direction < 0 ? { beforeId: target.id } : { afterId: target.id })
   }
 
-  async function deleteTask(task: Task) {
-    if (!view.value) return
+  /** Takes the task off the screen and deletes it once the Undo notice is gone (RF-50, RF-51). */
+  function deleteTask(task: Task) {
+    if (!view.value || pendingDeletes.has(task.id)) return
+    const boardId = view.value.board.id
     view.value.tasks = view.value.tasks.filter(t => t.id !== task.id)
+    watchForClose()
+    pendingDeletes.set(task.id, setTimeout(async () => {
+      try {
+        await serial(task.id, () => sendDelete(task.id))
+        await wrote()
+      }
+      catch (error) {
+        // Already gone elsewhere: nothing to undo on screen.
+        if (!(error instanceof ApiError && error.status === 404)) await fail(error)
+      }
+    }, UNDO_MS))
+    toasts.show('Tarea eliminada.', {
+      label: 'Deshacer',
+      run: () => {
+        if (!pendingDeletes.has(task.id)) return
+        clearTimeout(pendingDeletes.get(task.id))
+        pendingDeletes.delete(task.id)
+        if (view.value?.board.id === boardId) view.value.tasks = [...view.value.tasks, task]
+      },
+    }, UNDO_MS)
+  }
+
+  /** Closing the app sends the deletions still waiting for their Undo notice. */
+  function watchForClose() {
+    if (flushOnClose) return
+    flushOnClose = true
+    window.addEventListener('pagehide', () => {
+      for (const taskId of [...pendingDeletes.keys()]) void sendDelete(taskId, true).catch(() => undefined)
+    })
+  }
+
+  // Labels and people (RF-32, RF-41), managed from the pickers on the cards.
+
+  /** Refreshes both lists after a change, and the tasks, which a deletion touches. */
+  async function catalogChanged() {
+    await wrote()
     try {
-      // No If-Match: it is optional when deleting, and the card is already gone
-      // from screen, so a queued edit may have changed its version.
-      await serial(task.id, () => api(`/api/tasks/${task.id}`, { method: 'DELETE' }))
-      await wrote()
-      toasts.show('🗑️ Tarea enviada a la papelera.', { label: 'Deshacer', run: () => void restoreTask(task) })
+      await reload()
     }
-    catch (error) {
-      await fail(error)
+    catch {
+      // Offline: keep what is on screen.
     }
   }
 
-  async function restoreTask(task: Task) {
+  async function createCatalogItem(kind: 'labels' | 'people', input: { name: string, color: Color }) {
     try {
-      const restored = await api<Task>(`/api/trash/${task.id}/restore`, { method: 'POST', body: {} })
-      if (view.value?.board.id === restored.boardId) view.value.tasks = [...view.value.tasks, restored]
+      const item = await api<Label | Person>(`/api/${kind}`, { method: 'POST', body: input })
+      if (view.value) {
+        const list = [...view.value[kind], item].sort((a, b) => a.name.localeCompare(b.name, 'es'))
+        if (kind === 'labels') view.value.labels = list
+        else view.value.people = list
+      }
       await wrote()
+      return item
     }
     catch (error) {
-      await fail(error)
+      toasts.show(errorMessage(error))
+    }
+  }
+
+  async function updateCatalogItem(kind: 'labels' | 'people', id: string, input: { name: string, color: Color }) {
+    try {
+      await api(`/api/${kind}/${id}`, { method: 'PATCH', body: input })
+      await catalogChanged()
+      return true
+    }
+    catch (error) {
+      toasts.show(errorMessage(error))
+      return false
+    }
+  }
+
+  async function deleteCatalogItem(kind: 'labels' | 'people', id: string) {
+    try {
+      await api(`/api/${kind}/${id}`, { method: 'DELETE' })
+      if (kind === 'labels') filters.labelIds = filters.labelIds.filter(other => other !== id)
+      else filters.personIds = filters.personIds.filter(other => other !== id)
+      await catalogChanged()
+    }
+    catch (error) {
+      toasts.show(errorMessage(error))
     }
   }
 
@@ -327,7 +425,11 @@ export function useBoardView() {
     load,
     reload,
     clear,
-    updateBoard,
+    renameBoard,
+    deleteBoard,
+    createCatalogItem,
+    updateCatalogItem,
+    deleteCatalogItem,
     createTask,
     updateTask,
     moveTask,

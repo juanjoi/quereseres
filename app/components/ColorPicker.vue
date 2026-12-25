@@ -2,11 +2,15 @@
 import { COLORS, type Color } from '#shared/schemas'
 
 const model = defineModel<Color>({ required: true })
-defineProps<{ label?: string }>()
+/** Compact: smaller swatches, for the label and person dropdown. */
+defineProps<{ label?: string, compact?: boolean }>()
 </script>
 
 <template>
-  <fieldset class="colors">
+  <fieldset
+    class="colors"
+    :class="{ compact }"
+  >
     <legend class="visually-hidden">
       {{ label ?? 'Color' }}
     </legend>
@@ -39,6 +43,7 @@ defineProps<{ label?: string }>()
   box-shadow: 0 0 0 1px var(--border);
   cursor: pointer;
 }
+.compact .swatch { width: 2.25rem; height: 2.25rem; border-width: 2px; }
 .swatch:has(input:checked) { box-shadow: 0 0 0 3px var(--chip-fg); }
 .swatch:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>

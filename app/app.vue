@@ -15,41 +15,62 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="app">
+  <div
+    class="app"
+    :class="{ offline: !sync.online.value }"
+  >
     <NuxtPwaManifest />
-    <AppHeader />
-    <BoardsBar />
-    <main class="main">
+    <header class="top">
+      <TopBar />
       <p
         v-if="!sync.online.value"
-        class="offline"
+        class="status"
         role="status"
       >
-        Sin conexión: se muestra lo último que se cargó, en solo lectura.
+        Sin conexión: se ve lo último que se cargó, en solo lectura.
       </p>
+    </header>
+    <main class="main">
       <NuxtPage />
     </main>
     <ToastHost />
+    <ConfirmHost />
   </div>
 </template>
 
 <style scoped>
-.app { min-height: 100dvh; }
-/* Room for the floating corner and dock, so nothing stays hidden under them. */
-.main {
+.app {
+  /* How tall the sticky header is, so the board's own sticky row goes under it. */
+  --top-height: calc(var(--bar-height) + env(safe-area-inset-top));
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
-  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
-.offline {
-  margin: 0 0.5rem 0.5rem;
-  padding: 0.5rem 1rem;
-  border-radius: 999px;
+.app.offline { --top-height: calc(var(--bar-height) + 2rem + env(safe-area-inset-top)); }
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding-top: env(safe-area-inset-top);
+  background: var(--surface);
+}
+.status {
+  display: grid;
+  place-items: center;
+  height: 2rem;
+  margin: 0;
+  padding: 0 0.9rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: 0.85rem;
+  font-weight: 700;
   text-align: center;
-  background: var(--amber-bg);
-  color: var(--amber-fg);
-  font-size: 0.875rem;
-  font-weight: 600;
+}
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 </style>

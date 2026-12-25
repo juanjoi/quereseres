@@ -5,6 +5,8 @@ type Options = {
   body?: unknown
   /** Version sent as `If-Match` for optimistic concurrency. */
   version?: number
+  /** Lets the request finish after the page closes, as for a pending deletion. */
+  keepalive?: boolean
 }
 
 /** Error returned by the API, or a network failure (`status` 0). */
@@ -32,6 +34,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
       method,
       headers,
       body: options.body === undefined ? (method === 'GET' ? undefined : '{}') : JSON.stringify(options.body),
+      keepalive: options.keepalive,
     })
   }
   catch {

@@ -1,38 +1,41 @@
-/* Design tokens. Dark mode follows the system (RNF-03). */
+/*
+ * Design tokens. Dark mode follows the system (RNF-03). The look is the same
+ * as the shopping list app of the house: square cells from edge to edge,
+ * separated by a line, with this app's own purple.
+ */
 :root {
   color-scheme: light dark;
   --bg: #f5f4f9;
-  --bg-dots: rgb(124 58 237 / 0.07);
   --surface: #ffffff;
   --surface-2: #eeecf4;
-  --column: #efedf5;
+  --surface-done: #f3f1f8;
   --text: #2b2140;
   --text-muted: #6b6280;
   --border: #e1deea;
+  --border-strong: #b3aac6;
   --accent: #7c3aed;
+  --accent-strong: #5b21b6;
   --accent-soft: #ede9fe;
   --accent-text: #ffffff;
-  --sun: #f97316;
+  /* One flat purple for the title cell and the line under the open tab, in light and dark mode. */
+  --brand: #7c3aed;
   --danger: #c2410c;
   --focus: #7c3aed;
-  --shadow: 0 1px 0 rgb(43 33 64 / 0.06), 0 2px 6px rgb(43 33 64 / 0.06);
-  --shadow-lift: 0 6px 18px rgb(43 33 64 / 0.14);
+  --warn-bg: #fef3c7;
+  --warn-fg: #92400e;
+  --shadow: 0 1px 0 rgb(43 33 64 / 0.05), 0 2px 6px rgb(43 33 64 / 0.06);
+  --shadow-lift: 0 10px 24px rgb(0 0 0 / 0.22);
   --radius: 14px;
   --tap: 44px;
-  /* Space kept free for the floating corner (top) and boards dock (left). */
-  --safe-top: calc(4.5rem + env(safe-area-inset-top));
-  --safe-left: calc(5.25rem + env(safe-area-inset-left));
-  --safe-right: env(safe-area-inset-right);
-  --safe-bottom: calc(1rem + env(safe-area-inset-bottom));
-  --glass: rgb(255 255 255 / 0.86);
+  --bar-height: 3.25rem;
   --font: ui-rounded, "SF Pro Rounded", "Nunito", "Quicksand", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  /* Each column has its own tint. */
+  /* Each column has its own tint, in the row that opens it. */
   --todo-bg: #fff4d6; --todo-edge: #f5c84c;
   --doing-bg: #e3f1ff; --doing-edge: #6aaef5;
   --done-bg: #e2f7e7; --done-edge: #5cc77a;
 
-  /* Palette: background and text for chips and avatars. */
+/* Palette: background and text for chips and avatars. */
   --red-bg: #fee2e2; --red-fg: #991b1b;
   --orange-bg: #ffedd5; --orange-fg: #9a3412;
   --amber-bg: #fef3c7; --amber-fg: #92400e;
@@ -48,22 +51,23 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #17121f;
-    --bg-dots: rgb(196 181 253 / 0.06);
-    --surface: #251d33;
-    --surface-2: #33294a;
-    --column: #1e1829;
+    --surface: #221a2f;
+    --surface-2: #2e2541;
+    --surface-done: #1c1627;
     --text: #efe9fa;
     --text-muted: #b0a6c4;
     --border: #3b3053;
+    --border-strong: #645878;
     --accent: #a78bfa;
+    --accent-strong: #ddd6fe;
     --accent-soft: #3b2d63;
     --accent-text: #1b1028;
-    --sun: #fb923c;
     --danger: #fb923c;
     --focus: #c4b5fd;
+    --warn-bg: #78350f;
+    --warn-fg: #fde68a;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-lift: 0 8px 20px rgb(0 0 0 / 0.5);
-    --glass: rgb(37 29 51 / 0.88);
+    --shadow-lift: 0 10px 24px rgb(0 0 0 / 0.5);
 
     --todo-bg: #2d2516; --todo-edge: #b98f22;
     --doing-bg: #172539; --doing-edge: #3f7fc4;
@@ -84,28 +88,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-/* On phones the boards dock moves to the bottom. */
-@media (max-width: 720px) {
-  :root {
-    --safe-left: env(safe-area-inset-left);
-    --safe-bottom: calc(5.5rem + env(safe-area-inset-bottom));
-  }
-}
-
-/* Floating bars: translucent so the page shows through as it scrolls under. */
-.glass {
-  background: var(--glass);
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-  box-shadow: 0 8px 28px rgb(43 33 64 / 0.16), 0 1px 2px rgb(43 33 64 / 0.08);
-}
-
 html, body {
   margin: 0;
-  background-color: var(--bg);
-  background-image: radial-gradient(var(--bg-dots) 1.5px, transparent 1.5px);
-  background-size: 22px 22px;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font);
   font-size: 16px;
@@ -149,13 +134,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
   text-decoration: none;
   color: var(--text);
 }
-.btn { transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease; font-weight: 600; }
+.btn { font-weight: 700; transition: transform 0.12s ease, background-color 0.12s ease; }
 .btn:hover { background: var(--surface-2); }
-.btn:active:not(:disabled) { transform: scale(0.96); }
-.btn:disabled { opacity: 0.5; cursor: default; }
+.btn:active:not(:disabled) { transform: scale(0.95); }
+.btn:disabled { opacity: 0.45; cursor: default; }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.btn-primary { box-shadow: 0 3px 0 rgb(0 0 0 / 0.15); }
-.btn-primary:hover { background: var(--accent); filter: brightness(1.08); }
+.btn-primary:hover { background: var(--accent); filter: brightness(1.06); }
 .btn-danger { color: var(--danger); }
 .btn-ghost { border-color: transparent; background: transparent; }
 .btn-icon { padding: 0; }
@@ -168,6 +152,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-radius: var(--radius);
   background: var(--surface);
 }
+.input::placeholder { color: var(--text-muted); }
 
 .field { display: grid; gap: 0.3rem; }
 .field > span { font-size: 0.875rem; color: var(--text-muted); }
@@ -241,38 +226,82 @@ button.person-chip[aria-pressed="true"] {
   font-weight: 800;
 }
 
+/*
+ * Pages other than the board: rows from edge to edge, like the cards on the
+ * board. Each part starts with a row like the others, with its name in small
+ * capitals.
+ */
 .page {
+  width: 100%;
   max-width: 48rem;
   margin: 0 auto;
-  padding: 1rem;
-  display: grid;
-  gap: 1rem;
+  padding-bottom: 2rem;
 }
+@media (min-width: 49rem) {
+  .page { border-inline: 1px solid var(--border); background: var(--surface); padding-bottom: 0; }
+}
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  padding: 0 0.6rem 0 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.page-title h1 { flex: 1; font: inherit; letter-spacing: inherit; }
+.page-note {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+/* A cell on the right of a title row, such as Vaciar in the bin. */
+.page-action {
+  align-self: stretch;
+  margin-right: -0.6rem;
+  padding: 0 1rem;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: none;
+  color: var(--danger);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.page-action:active { background: color-mix(in srgb, var(--danger) 12%, transparent); }
 
-.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.list { list-style: none; margin: 0; padding: 0; }
 .list-item {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
-  padding: 0.5rem 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.4rem 0.5rem 0.4rem 1rem;
+  border-bottom: 1px solid var(--border);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
 }
 .list-item .grow { flex: 1; min-width: 10rem; }
 .muted { color: var(--text-muted); font-size: 0.875rem; }
-.empty { color: var(--text-muted); text-align: center; padding: 2rem 1rem; }
+.empty { color: var(--text-muted); text-align: center; padding: 3rem 1rem; }
 
 dialog {
   width: min(36rem, calc(100vw - 1rem));
   max-height: calc(100dvh - 2rem);
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: 18px;
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 16px 50px rgb(0 0 0 / 0.3);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.3);
 }
 dialog[open] { animation: pop-in 0.18s ease-out; }
 dialog::backdrop { background: rgb(43 33 64 / 0.45); backdrop-filter: blur(2px); }

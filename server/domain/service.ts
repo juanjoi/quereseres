@@ -19,8 +19,6 @@ import {
   type TaskEvent,
   type TaskMove,
   type TaskMoveResult,
-  type TaskRestore,
-  type TrashItem,
 } from '#shared/schemas'
 import type { Store } from '../storage/types'
 import { migrate } from '../storage/migrations'
@@ -59,18 +57,14 @@ export class Service {
 
   // Boards
 
-  listBoards(includeArchived = false): Board[] {
-    return this.store.read(data =>
-      data.boards
-        .filter(board => includeArchived || !board.archivedAt)
-        .toSorted(byCreatedAt),
-    )
+  listBoards(): Board[] {
+    return this.store.read(data => data.boards.toSorted(byCreatedAt))
   }
 
   createBoard(input: BoardCreate): Promise<Board> {
     return this.store.write((data) => {
       const now = this.now()
-      const board: Board = { id: ulid(), title: input.title, createdAt: now, updatedAt: now, archivedAt: null, version: 1 }
+      const board: Board = { id: ulid(), title: input.title, createdAt: now, updatedAt: now, version: 1 }
       data.boards.push(board)
       return board
     })
@@ -80,7 +74,7 @@ export class Service {
     return this.store.read((data) => {
       const board = findBoard(data, id)
       const tasks = data.tasks
-        .filter(task => task.boardId === id && !task.deletedAt)
+        .filter(task => task.boardId === id)
         .filter(task => task.status !== 'DONE' || !doneSince || task.statusChangedAt >= doneSince)
       return {
         board,
@@ -95,16 +89,8 @@ export class Service {
     return this.store.write((data) => {
       const board = findBoard(data, id)
       checkVersion(board, ifMatch, true)
-      let changed = false
       if (input.title !== undefined && input.title !== board.title) {
         board.title = input.title
-        changed = true
-      }
-      if (input.archived !== undefined && input.archived !== Boolean(board.archivedAt)) {
-        board.archivedAt = input.archived ? this.now() : null
-        changed = true
-      }
-      if (changed) {
         board.version++
         board.updatedAt = this.now()
       }
@@ -116,11 +102,8 @@ export class Service {
     return this.store.write((data) => {
       const board = findBoard(data, id)
       checkVersion(board, ifMatch, false)
-      if (!board.archivedAt) throw conflict('board_not_archived', 'Only archived boards can be deleted')
-      const taskIds = new Set(data.tasks.filter(task => task.boardId === id).map(task => task.id))
       data.boards = data.boards.filter(b => b.id !== id)
-      data.tasks = data.tasks.filter(task => !taskIds.has(task.id))
-      data.events = data.events.filter(event => !taskIds.has(event.taskId))
+      removeTasks(data, new Set(data.tasks.filter(task => task.boardId === id).map(task => task.id)))
     })
   }
 
@@ -132,7 +115,7 @@ export class Service {
 
   createTask(boardId: string, input: TaskInput & { title: string }): Promise<Task> {
     return this.store.write((data) => {
-      const board = findActiveBoard(data, boardId)
+      const board = findBoard(data, boardId)
       const now = this.now()
       const task: Task = {
         id: ulid(),
@@ -145,7 +128,6 @@ export class Service {
         createdAt: now,
         updatedAt: now,
         statusChangedAt: now,
-        deletedAt: null,
         version: 1,
       }
       data.tasks.push(task)
@@ -157,9 +139,9 @@ export class Service {
 
   updateTask(id: string, ifMatch: IfMatch, input: TaskInput): Promise<Task> {
     return this.store.write((data) => {
-      const task = findLiveTask(data, id)
+      const task = findTask(data, id)
       checkVersion(task, ifMatch, true)
-      const board = findActiveBoard(data, task.boardId)
+      const board = findBoard(data, task.boardId)
       const changes: TaskChanges = {}
 
       if (input.title !== undefined && input.title !== task.title) {
@@ -194,9 +176,9 @@ export class Service {
 
   moveTask(id: string, ifMatch: IfMatch, input: TaskMove): Promise<TaskMoveResult> {
     return this.store.write((data) => {
-      const task = findLiveTask(data, id)
+      const task = findTask(data, id)
       checkVersion(task, ifMatch, true)
-      const board = findActiveBoard(data, task.boardId)
+      const board = findBoard(data, task.boardId)
       const result: TaskMoveResult = { task }
 
       if (input.status === 'DONE') {
@@ -226,18 +208,13 @@ export class Service {
     })
   }
 
-  deleteTask(id: string, ifMatch: IfMatch): Promise<Task> {
+  /** Deletes a task with its history; there is no trash (RF-50). */
+  deleteTask(id: string, ifMatch: IfMatch): Promise<void> {
     return this.store.write((data) => {
-      const task = findLiveTask(data, id)
+      const task = findTask(data, id)
       checkVersion(task, ifMatch, false)
-      const board = findActiveBoard(data, task.boardId)
-      const now = this.now()
-      task.deletedAt = now
-      task.version++
-      task.updatedAt = now
-      board.updatedAt = now
-      this.addEvent(data, task.id, { type: 'deleted' })
-      return task
+      findBoard(data, task.boardId).updatedAt = this.now()
+      removeTasks(data, new Set([id]))
     })
   }
 
@@ -245,70 +222,6 @@ export class Service {
     return this.store.read((data) => {
       findTask(data, taskId)
       return data.events.filter(event => event.taskId === taskId).toSorted(byOccurredAt)
-    })
-  }
-
-  // Trash
-
-  listTrash(): TrashItem[] {
-    return this.store.read(data =>
-      data.tasks
-        .filter(task => task.deletedAt)
-        .toSorted((a, b) => b.deletedAt!.localeCompare(a.deletedAt!))
-        .map((task) => {
-          const board = findBoard(data, task.boardId)
-          return { task, board: { id: board.id, title: board.title, archivedAt: board.archivedAt } }
-        }),
-    )
-  }
-
-  restoreTask(id: string, input: TaskRestore): Promise<Task> {
-    return this.store.write((data) => {
-      const task = findTask(data, id)
-      if (!task.deletedAt) throw conflict('task_not_deleted', 'Task is not in the trash')
-      const targetId = input.boardId ?? task.boardId
-      const original = findBoard(data, task.boardId)
-      if (!input.boardId && original.archivedAt) {
-        throw conflict('restore_target_required', 'The original board is archived; choose another board')
-      }
-      const board = findActiveBoard(data, targetId)
-      const now = this.now()
-      task.boardId = board.id
-      task.position = endOfColumn(data, board.id, task.status)
-      task.deletedAt = null
-      task.version++
-      task.updatedAt = now
-      board.updatedAt = now
-      this.addEvent(data, task.id, { type: 'restored' })
-      return task
-    })
-  }
-
-  purgeTask(id: string): Promise<void> {
-    return this.store.write((data) => {
-      const task = findTask(data, id)
-      if (!task.deletedAt) throw conflict('task_not_deleted', 'Task is not in the trash')
-      removeTasks(data, new Set([id]))
-    })
-  }
-
-  emptyTrash(): Promise<number> {
-    return this.store.write((data) => {
-      const ids = new Set(data.tasks.filter(task => task.deletedAt).map(task => task.id))
-      removeTasks(data, ids)
-      return ids.size
-    })
-  }
-
-  /** Removes tasks that have been in the trash longer than the retention period (RF-55). */
-  async purgeExpired(retentionDays: number): Promise<number> {
-    const limit = new Date(this.clock().getTime() - retentionDays * 86_400_000).toISOString()
-    const expired = this.store.read(data => data.tasks.some(task => task.deletedAt && task.deletedAt < limit))
-    if (!expired) return 0
-    return this.store.write((data) => {
-      const ids = new Set(data.tasks.filter(task => task.deletedAt && task.deletedAt < limit).map(task => task.id))
-      removeTasks(data, ids)
-      return ids.size
     })
   }
 
@@ -456,20 +369,8 @@ function findBoard(data: Readonly<Data>, id: string): Board {
   return findIn(data.boards, id, 'board_not_found', 'Board')
 }
 
-function findActiveBoard(data: Data, id: string): Board {
-  const board = findBoard(data, id)
-  if (board.archivedAt) throw conflict('board_archived', 'Board is archived')
-  return board
-}
-
 function findTask(data: Readonly<Data>, id: string): Task {
   return findIn(data.tasks, id, 'task_not_found', 'Task')
-}
-
-function findLiveTask(data: Data, id: string): Task {
-  const task = findTask(data, id)
-  if (task.deletedAt) throw conflict('task_deleted', 'Task is in the trash')
-  return task
 }
 
 function resolvePeople(data: Data, personIds: string[] = []): string[] {
@@ -492,7 +393,7 @@ function checkVersion(entity: { version: number }, ifMatch: IfMatch, required: b
 
 function columnTasks(data: Data, boardId: string, status: Status, excludeId?: string): Task[] {
   return data.tasks
-    .filter(task => task.boardId === boardId && task.status === status && !task.deletedAt && task.id !== excludeId)
+    .filter(task => task.boardId === boardId && task.status === status && task.id !== excludeId)
     .toSorted((a, b) => a.position - b.position)
 }
 

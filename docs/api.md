@@ -5,7 +5,7 @@ Borrador de la API REST. Todo bajo `/api`, en JSON. Rutas, campos, parámetros y
 ## Convenciones
 
 - **Rutas:** recursos en plural y en minúsculas (`/api/boards`). Las acciones que no son un simple cambio de campos van como subrecurso con verbo y `POST` (`/api/tasks/{id}/move`).
-- **Campos y parámetros** en *camelCase* (`boardId`, `includeArchived`). Fechas en UTC con ISO 8601.
+- **Campos y parámetros** en *camelCase* (`boardId`, `doneSince`). Fechas en UTC con ISO 8601.
 - **Peticiones que cambian datos** (`POST`, `PATCH`, `PUT`, `DELETE`) exigen `Content-Type: application/json` y un `Origin` permitido (RNF-42).
 - **Concurrencia optimista** con cabeceras HTTP estándar: las respuestas de un panel o una tarea llevan `ETag` con su `version`, y el cliente la devuelve en `If-Match` al modificarlo. Si no coincide, responde `412` con el estado actual. Es obligatoria en `PATCH` y al mover, donde falta responde `428`; en `DELETE` es opcional.
 - **`Origin`:** si viene, debe estar entre los orígenes permitidos. Las peticiones sin `Origin` son de clientes que no son un navegador y se aceptan.
@@ -24,7 +24,7 @@ Borrador de la API REST. Todo bajo `/api`, en JSON. Rutas, campos, parámetros y
 | `403` | Origen no permitido |
 | `404` | No existe |
 | `405` | Método no admitido en esa ruta |
-| `409` | Choca con el estado, como borrar un panel sin archivar, cambiar algo de un panel archivado o repetir el nombre de una etiqueta |
+| `409` | Choca con el estado, como repetir el nombre de una etiqueta |
 | `412` | `If-Match` desactualizado |
 | `415` | Falta `Content-Type: application/json` |
 | `428` | Falta `If-Match` |
@@ -33,11 +33,11 @@ Borrador de la API REST. Todo bajo `/api`, en JSON. Rutas, campos, parámetros y
 
 | Método y ruta | Qué hace |
 | --- | --- |
-| `GET /api/boards` | Lista los paneles. `?includeArchived=true` incluye los archivados |
+| `GET /api/boards` | Lista los paneles |
 | `POST /api/boards` | Crea un panel: `{ "title" }` |
 | `GET /api/boards/{id}` | El panel con sus tareas no eliminadas, las etiquetas y las personas: lo que necesita el tablero en una sola llamada |
-| `PATCH /api/boards/{id}` | Cambia el título o lo archiva y desarchiva: `{ "title"?, "archived"? }` |
-| `DELETE /api/boards/{id}` | Borra definitivamente un panel archivado y sus tareas |
+| `PATCH /api/boards/{id}` | Cambia el título: `{ "title" }` |
+| `DELETE /api/boards/{id}` | Borra el panel con todas sus tareas y su historial |
 
 `GET /api/boards/{id}` admite `?doneSince=<fecha>` para limitar las tareas de *Hecho* (RF-18).
 
@@ -46,22 +46,13 @@ Borrador de la API REST. Todo bajo `/api`, en JSON. Rutas, campos, parámetros y
 | Método y ruta | Qué hace |
 | --- | --- |
 | `POST /api/boards/{id}/tasks` | Crea una tarea en *Por hacer*, al final: `{ "title", "labelIds"?, "labelNames"?, "personIds"? }`. Las etiquetas de `labelNames` que no existen se crean (RF-31). Registra `created` |
-| `GET /api/tasks/{id}` | Una tarea, también si está en la papelera |
+| `GET /api/tasks/{id}` | Una tarea |
 | `PATCH /api/tasks/{id}` | Edita título, etiquetas (también con `labelNames`) o personas. Registra `edited` |
 | `POST /api/tasks/{id}/move` | Cambia de columna o de posición: `{ "status", "beforeId"?, "afterId"? }`. El servidor calcula `position` a partir de las tarjetas vecinas. Registra `moved` si cambia la columna. En *Hecho* se ignora la posición, porque se ordena por fecha. Responde `{ "task", "positions"? }`: `positions` trae la columna entera cuando el servidor ha tenido que renumerarla |
-| `DELETE /api/tasks/{id}` | La lleva a la papelera. Registra `deleted` |
+| `DELETE /api/tasks/{id}` | Borra la tarea con su historial. No hay papelera: el *Deshacer* de la interfaz (RF-51) espera a enviar el borrado |
 | `GET /api/tasks/{id}/events` | El historial de la tarea, del evento más antiguo al más reciente |
 
 Mover es una acción aparte y no un `PATCH` de `status` porque implica posición y evento, y así se valida en un solo sitio.
-
-## Papelera
-
-| Método y ruta | Qué hace |
-| --- | --- |
-| `GET /api/trash` | Tareas eliminadas, con su panel, de la más reciente a la más antigua |
-| `POST /api/trash/{id}/restore` | Restaura una tarea: `{ "boardId"? }`, obligatorio si su panel está archivado. Registra `restored` |
-| `DELETE /api/trash/{id}` | Borra definitivamente una tarea y su historial |
-| `DELETE /api/trash` | Vacía la papelera |
 
 ## Etiquetas y personas
 

@@ -12,14 +12,13 @@ Borrador. Los nombres de entidades y campos son los del código, la API y el fic
 | Etiqueta | `Label` |
 | Persona | `Person` (en plural, `people`) |
 | Evento del historial | `TaskEvent` |
-| Papelera | `trash` |
 
 ## Reglas comunes
 
 - **Identificadores:** ULID, generados por el servidor. Se ordenan por fecha de creación y no revelan cuántos registros hay.
 - **Fechas:** UTC en ISO 8601 (`2026-11-12T21:30:00Z`), en campos terminados en `At`.
 - **Versión:** cada panel y tarea lleva un número `version` que sube con cada cambio. La API lo expone como `ETag` y lo exige en `If-Match` al modificar; si no coincide, responde `412` (RF-61).
-- **Borrado lógico:** las tareas eliminadas tienen `deletedAt`; los paneles archivados, `archivedAt`.
+- **Borrado:** borrar un panel o una tarea los elimina del todo, con el historial de sus tareas. No hay archivo ni papelera.
 
 ## Entidades
 
@@ -39,7 +38,6 @@ erDiagram
 | `title` | texto | Obligatorio, hasta 100 caracteres |
 | `createdAt` | fecha | |
 | `updatedAt` | fecha | Cambia con el título o con cualquier tarea del panel |
-| `archivedAt` | fecha o nulo | RF-04 |
 | `version` | entero | |
 
 ### Task (tarea)
@@ -56,7 +54,6 @@ erDiagram
 | `createdAt` | fecha | |
 | `updatedAt` | fecha | |
 | `statusChangedAt` | fecha | Para el filtro de *Hecho* (RF-18) y para mostrar cuánto lleva en la columna |
-| `deletedAt` | fecha o nulo | En la papelera si tiene valor |
 | `version` | entero | |
 
 **La posición** es un número decimal. Al soltar una tarjeta entre otras dos, toma el punto medio de sus valores, así que mover una tarjeta solo cambia esa tarjeta. Si dos valores quedan demasiado juntos, el servidor renumera la columna.
@@ -96,8 +93,6 @@ Eliminar una etiqueta o una persona la quita de sus tareas, sube su `version` y 
 | `created` | Al crear la tarea |
 | `moved` | Al cambiar de columna. Reordenar en la misma columna no genera evento |
 | `edited` | Al cambiar título, etiquetas o personas |
-| `deleted` | Al llevarla a la papelera |
-| `restored` | Al sacarla de la papelera |
 
 Los eventos son la fuente de verdad del historial: el estado actual de la tarea se guarda aparte para no recalcularlo, pero siempre debe coincidir con el último evento `moved`.
 
@@ -107,9 +102,9 @@ Un único fichero en el volumen de datos, `data/quereseres.json`, con la copia a
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "boards": [
-    { "id": "01J...", "title": "Casa", "createdAt": "2026-11-12T21:30:00Z", "updatedAt": "2026-11-12T21:35:00Z", "archivedAt": null, "version": 3 }
+    { "id": "01J...", "title": "Casa", "createdAt": "2026-11-12T21:30:00Z", "updatedAt": "2026-11-12T21:35:00Z", "version": 3 }
   ],
   "tasks": [
     {
@@ -117,7 +112,7 @@ Un único fichero en el volumen de datos, `data/quereseres.json`, con la copia a
       "status": "IN_PROGRESS", "position": 1024,
       "labelIds": ["01J..."], "personIds": ["01J..."],
       "createdAt": "2026-11-12T21:31:00Z", "updatedAt": "2026-11-12T21:35:00Z",
-      "statusChangedAt": "2026-11-12T21:35:00Z", "deletedAt": null, "version": 2
+      "statusChangedAt": "2026-11-12T21:35:00Z", "version": 2
     }
   ],
   "labels": [{ "id": "01J...", "name": "bricolaje", "color": "amber" }],

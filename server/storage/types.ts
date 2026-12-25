@@ -1,4 +1,4 @@
-import type { Data } from '#shared/schemas'
+import { SCHEMA_VERSION, type Data } from '#shared/schemas'
 
 /**
  * Storage contract. The whole dataset fits in memory (RNF-24): reads are
@@ -26,5 +26,5 @@ export interface Store {
 }
 
 export function emptyData(): Data {
-  return { schemaVersion: 1, boards: [], tasks: [], labels: [], people: [], events: [] }
+  return { schemaVersion: SCHEMA_VERSION, boards: [], tasks: [], labels: [], people: [], events: [] }
 }

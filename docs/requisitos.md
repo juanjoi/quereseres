@@ -18,7 +18,6 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
 | Etiqueta | Texto corto con color para clasificar tareas, como *compra* o *urgente* |
 | Persona | Alguien de casa a quien se le puede asignar una tarea. No es un usuario con contraseña |
 | Historial | Registro de lo que le pasa a cada tarea: creación y cambios de estado |
-| Papelera | Tareas eliminadas que aún se pueden restaurar |
 
 ## Requisitos funcionales
 
@@ -27,7 +26,7 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
 - **RF-01** En la parte superior se ve la lista de paneles y la opción de añadir uno nuevo. Al elegir uno se abre su tablero.
 - **RF-02** Crear un panel pide solo el título. Se guarda su fecha de creación y la de su última modificación.
 - **RF-03** Se puede cambiar el título de un panel.
-- **RF-04** Se puede archivar un panel: desaparece de la lista sin perder sus tareas y se puede recuperar. Los archivados se consultan en solo lectura desde el menú. El borrado definitivo solo se permite sobre un panel archivado, pide confirmación y borra también sus tareas de la papelera.
+- **RF-04** Se puede borrar un panel. Pide confirmación y borra también todas sus tareas con su historial; no se puede deshacer.
 - **RF-05** La aplicación recuerda en cada dispositivo el último panel abierto y lo abre al entrar.
 
 ### Tareas
@@ -45,7 +44,7 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
 ### Historial
 
 - **RF-20** Cada tarea guarda un registro con fecha y hora de su creación y de cada cambio de estado, con el estado de origen y el de destino.
-- **RF-21** También se registran la edición, la eliminación y la restauración. Reordenar dentro de la misma columna no se registra, porque solo sería ruido.
+- **RF-21** También se registran las ediciones. Reordenar dentro de la misma columna no se registra, porque solo sería ruido.
 - **RF-22** El historial solo crece: no se edita ni se borra mientras exista la tarea.
 - **RF-23** El historial de una tarea se despliega en su propia tarjeta, con su botón.
 - **RF-24** **(propuesta)** Cuando haya inicio de sesión en el servidor, cada entrada guarda también quién hizo el cambio.
@@ -54,23 +53,19 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
 
 - **RF-30** Una tarea puede tener varias etiquetas.
 - **RF-31** Las etiquetas son comunes a todos los paneles, con nombre y color. Se crean al escribirlas en una tarea si no existen, con el color menos usado de la paleta.
-- **RF-32** Se pueden renombrar, cambiar de color y eliminar. Eliminar una etiqueta la quita de todas las tareas.
+- **RF-32** Desde el desplegable de etiquetas de una tarjeta se crean con nombre y color, y se pueden renombrar, cambiar de color y eliminar, sin pantalla aparte. Eliminar una etiqueta pide confirmación y la quita de todas las tareas.
 - **RF-33** El tablero se puede filtrar por etiqueta.
 
 ### Personas
 
 - **RF-40** Una tarea puede tener varias personas asignadas, o ninguna.
-- **RF-41** Hay una lista de personas de casa, con nombre y color, que se gestiona desde su pantalla de la aplicación. No son cuentas de usuario y no se crean al escribirlas en una tarea.
+- **RF-41** Hay una lista de personas de casa, con nombre y color. No son cuentas de usuario. Como las etiquetas, se crean, se editan y se eliminan desde el desplegable de personas de una tarjeta; eliminar una pide confirmación y la quita de sus tareas.
 - **RF-42** El tablero se puede filtrar por persona, por ejemplo para ver solo las tareas propias.
 
-### Papelera
+### Eliminar tareas
 
-- **RF-50** Eliminar una tarea la lleva a la papelera; no se borra todavía.
-- **RF-51** Tras eliminar aparece un aviso con *Deshacer* durante unos segundos.
-- **RF-52** La papelera lista las tareas eliminadas con su panel de origen y la fecha de eliminación.
-- **RF-53** Una tarea de la papelera se puede restaurar: vuelve a su panel y a la columna en la que estaba, con su historial. Si su panel está archivado, se pide a cuál llevarla.
-- **RF-54** Desde la papelera se puede borrar definitivamente una tarea o vaciarla entera, con confirmación. El borrado definitivo elimina también su historial.
-- **RF-55** Las tareas que llevan más de 30 días en la papelera se borran solas. El plazo se configura.
+- **RF-50** Eliminar una tarea la borra con su historial. No hay papelera.
+- **RF-51** Al eliminarla, la tarjeta desaparece y sale un aviso con *Deshacer* durante unos segundos. El borrado se envía al servidor cuando se va el aviso o al cerrar la aplicación; *Deshacer* la deja como estaba, con su historial.
 
 ### Varios dispositivos
 
@@ -105,7 +100,7 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
   - Un solo escritor, con los cambios en serie.
   - Se guarda la versión anterior como copia.
   - El fichero lleva la versión de su esquema para poder migrarlo.
-- **RNF-23** Exportar e importar todos los datos en JSON, que sirve de copia y para pasar de un almacenamiento a otro.
+- **RNF-23** Exportar e importar todos los datos en JSON desde la API, sin pantalla en la aplicación: sirve de copia y para pasar de un almacenamiento a otro.
 - **RNF-24** Los datos caben en memoria: se cargan al arrancar y se responden desde ahí.
 - **RNF-25** Configuración por variables de entorno, registro por la salida estándar y una ruta de salud para el *healthcheck* del contenedor.
 
@@ -145,6 +140,6 @@ Fuera de la primera versión, por orden aproximado de utilidad en casa:
 - Desde un móvil se crea un panel, se añaden tareas con etiquetas y personas y se llevan de *Por hacer* a *Hecho* arrastrándolas.
 - La misma operación funciona en tablet y ordenador, con ratón y con teclado.
 - El historial de una tarea muestra cuándo se creó y cada cambio de estado.
-- Una tarea eliminada aparece en la papelera y, al restaurarla, vuelve a su sitio con su historial.
+- Al eliminar una tarea se puede deshacer durante unos segundos, y vuelve a su sitio con su historial.
 - Al reiniciar el contenedor no se pierde nada; al cortar la corriente a mitad de escritura, el fichero sigue siendo válido.
 - Un cambio hecho en un móvil se ve en otro al volver a abrir la aplicación.

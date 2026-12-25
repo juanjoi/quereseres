@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { LIMITS } from '#shared/schemas'
+
 const boards = useBoards()
 const toasts = useToasts()
 const title = ref('')
@@ -27,14 +29,13 @@ async function create() {
 <template>
   <div class="page">
     <template v-if="boards.loaded.value && boards.boards.value.length === 0">
-      <p
-        class="hero"
-        aria-hidden="true"
-      >
-        🏡
+      <div class="page-title">
+        <h1>Te damos la bienvenida a Quereseres</h1>
+      </div>
+      <p class="page-note">
+        Crea un panel para empezar, por ejemplo <em>Casa</em> o <em>Jardín</em>.
       </p>
-      <h1>Te damos la bienvenida a Quereseres</h1>
-      <p>Crea un panel para empezar, por ejemplo <em>Casa</em> o <em>Jardín</em>.</p>
+      <!-- The same row as adding a task: the name and a purple +. -->
       <form
         class="create"
         @submit.prevent="create"
@@ -46,12 +47,16 @@ async function create() {
         <input
           id="first-board"
           v-model="title"
-          class="input"
-          maxlength="100"
+          class="create-input"
+          :maxlength="LIMITS.boardTitle"
           placeholder="Título del panel"
+          autocomplete="off"
           required
         >
-        <button class="btn btn-primary">
+        <button
+          class="create-button"
+          :disabled="!title.trim()"
+        >
           Crear panel
         </button>
       </form>
@@ -66,7 +71,30 @@ async function create() {
 </template>
 
 <style scoped>
-.create { display: flex; gap: 0.5rem; }
-.hero { font-size: 4rem; margin: 2rem 0 0; line-height: 1; animation: pop-in 0.4s ease-out; }
-h1 { font-size: 1.8rem; }
+.create {
+  display: flex;
+  height: 3.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.create-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 1rem;
+  border: 0;
+  background: none;
+  font-size: 1.05rem;
+}
+.create-input::placeholder { color: var(--text-muted); }
+.create-input:focus-visible { outline-offset: -3px; }
+.create-button {
+  flex: none;
+  padding: 0 1.1rem;
+  border: 0;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+.create-button:disabled { opacity: 0.45; cursor: default; }
 </style>

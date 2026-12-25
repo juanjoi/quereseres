@@ -6,15 +6,16 @@ Aplicación sencilla y rápida para llevar las tareas pendientes de casa en tabl
 
 | Función | Estado |
 | --- | --- |
-| Varios paneles, cada uno con tres columnas: *Por hacer*, *En curso* y *Hecho*; se archivan y se recuperan | Hecho |
+| Varios paneles en pestañas, cada uno con tres columnas: *Por hacer*, *En curso* y *Hecho* | Hecho |
 | Tareas con título, etiquetas y personas asignadas; creación rápida al pie de *Por hacer* | Hecho |
+| Etiquetas y personas con nombre y color, que se crean, editan y eliminan desde la propia tarjeta | Hecho |
 | Mover tareas arrastrando la tarjeta, con ratón, dedo o lápiz, o con el teclado | Hecho |
 | En el móvil, una columna a la vez con pestañas, que también aceptan tarjetas | Hecho |
-| Filtrar el tablero por etiqueta y por persona | Hecho |
-| Historial de cada tarea: creación, cambios de estado, ediciones, eliminación y restauración | Hecho |
-| Papelera con *Deshacer* y restauración; se vacía sola a los 30 días | Hecho |
+| Filtrar el tablero por etiqueta y por persona, desde un botón | Hecho |
+| Historial de cada tarea: creación, cambios de estado y ediciones | Hecho |
+| Eliminar una tarea con *Deshacer* durante unos segundos | Hecho |
 | Los cambios hechos en otro dispositivo aparecen sin recargar | Hecho |
-| Exportar e importar todos los datos en JSON | Hecho |
+| Exportar e importar todos los datos en JSON desde la API | Hecho |
 | Instalable en el móvil (PWA), con solo lectura sin conexión | Hecho; necesita HTTPS en el servidor |
 | Datos en un fichero JSON | Hecho |
 | Datos en una base de datos | Pendiente ([decisiones](docs/decisiones.md#base-de-datos)) |
@@ -61,7 +62,6 @@ Por variables de entorno:
 | --- | --- | --- |
 | `PORT` | `3000` | Puerto en el que escucha |
 | `NUXT_DATA_DIR` | `./data` (`/data` en la imagen) | Carpeta del fichero de datos |
-| `NUXT_TRASH_RETENTION_DAYS` | `30` | Días que pasan las tareas en la papelera antes de borrarse solas |
 | `NUXT_ALLOWED_ORIGINS` | vacío | Orígenes desde los que se aceptan cambios, separados por comas. Vacío: el del nombre por el que llega la petición |
 
 ## Despliegue

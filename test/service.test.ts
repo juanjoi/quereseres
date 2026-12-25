@@ -29,16 +29,13 @@ beforeEach(() => {
 })
 
 describe('boards', () => {
-  it('creates, renames and archives a board', async () => {
+  it('creates and renames a board', async () => {
     const board = await service.createBoard({ title: 'Casa' })
     expect(board.version).toBe(1)
 
     const renamed = await service.updateBoard(board.id, 1, { title: 'Hogar' })
     expect(renamed).toMatchObject({ title: 'Hogar', version: 2 })
-
-    await service.updateBoard(board.id, 2, { archived: true })
-    expect(service.listBoards()).toHaveLength(0)
-    expect(service.listBoards(true)).toHaveLength(1)
+    expect(service.listBoards()).toMatchObject([{ title: 'Hogar' }])
   })
 
   it('requires a matching version to update', async () => {
@@ -57,29 +54,17 @@ describe('boards', () => {
     expect(view.board.updatedAt).not.toBe(board.createdAt)
   })
 
-  it('only deletes archived boards, with all their tasks and trash', async () => {
+  it('deletes a board with all its tasks and their history', async () => {
     const board = await service.createBoard({ title: 'Casa' })
+    const other = await service.createBoard({ title: 'Jardín' })
     const task = await service.createTask(board.id, { title: 'Tarea' })
-    const trashed = await service.createTask(board.id, { title: 'Borrada' })
-    await service.deleteTask(trashed.id, undefined)
+    const kept = await service.createTask(other.id, { title: 'Otra' })
 
-    await rejects(service.deleteBoard(board.id, undefined), 409, 'board_not_archived')
-    await service.updateBoard(board.id, 1, { archived: true })
     await service.deleteBoard(board.id, undefined)
 
+    expect(service.listBoards().map(b => b.title)).toEqual(['Jardín'])
     expect(() => service.getTask(task.id)).toThrow(AppError)
-    expect(service.listTrash()).toHaveLength(0)
-    expect(service.exportData().events).toHaveLength(0)
-  })
-
-  it('makes archived boards read-only', async () => {
-    const board = await service.createBoard({ title: 'Casa' })
-    const task = await service.createTask(board.id, { title: 'Tarea' })
-    await service.updateBoard(board.id, 1, { archived: true })
-    await rejects(service.createTask(board.id, { title: 'Otra' }), 409, 'board_archived')
-    await rejects(service.updateTask(task.id, 1, { title: 'X' }), 409, 'board_archived')
-    await rejects(service.moveTask(task.id, 1, { status: 'DONE' }), 409, 'board_archived')
-    await rejects(service.deleteTask(task.id, undefined), 409, 'board_archived')
+    expect(service.exportData().events.map(e => e.taskId)).toEqual([kept.id])
   })
 })
 
@@ -194,57 +179,26 @@ describe('tasks', () => {
   })
 })
 
-describe('trash', () => {
-  it('deletes and restores a task in its column with its history', async () => {
+describe('deleting tasks', () => {
+  it('deletes a task with its history, with no trash', async () => {
     const board = await service.createBoard({ title: 'Casa' })
     const task = await service.createTask(board.id, { title: 'Tarea' })
-    await service.moveTask(task.id, 1, { status: 'IN_PROGRESS' })
+    const kept = await service.createTask(board.id, { title: 'Otra' })
+    tick()
     await service.deleteTask(task.id, undefined)
 
-    expect(service.getBoardView(board.id).tasks).toHaveLength(0)
-    expect(service.listTrash()).toMatchObject([{ task: { id: task.id }, board: { title: 'Casa' } }])
-
-    const restored = await service.restoreTask(task.id, {})
-    expect(restored).toMatchObject({ status: 'IN_PROGRESS', deletedAt: null })
-    expect(service.listEvents(task.id).map(e => e.type)).toEqual(['created', 'moved', 'deleted', 'restored'])
+    expect(service.getBoardView(board.id).tasks.map(t => t.id)).toEqual([kept.id])
+    await rejects(() => service.getTask(task.id), 404, 'task_not_found')
+    expect(service.exportData().events.some(e => e.taskId === task.id)).toBe(false)
+    expect(service.getBoardView(board.id).board.updatedAt).toBe(clock.toISOString())
   })
 
-  it('asks for a target board when the original one is archived', async () => {
+  it('checks the version only when one is given', async () => {
     const board = await service.createBoard({ title: 'Casa' })
-    const other = await service.createBoard({ title: 'Jardín' })
     const task = await service.createTask(board.id, { title: 'Tarea' })
-    await service.deleteTask(task.id, undefined)
-    await service.updateBoard(board.id, 1, { archived: true })
-
-    await rejects(service.restoreTask(task.id, {}), 409, 'restore_target_required')
-    const restored = await service.restoreTask(task.id, { boardId: other.id })
-    expect(restored.boardId).toBe(other.id)
-  })
-
-  it('purges a task with its history and empties the trash', async () => {
-    const board = await service.createBoard({ title: 'Casa' })
-    const a = await service.createTask(board.id, { title: 'A' })
-    const b = await service.createTask(board.id, { title: 'B' })
-    await rejects(service.purgeTask(a.id), 409, 'task_not_deleted')
-    await service.deleteTask(a.id, undefined)
-    await service.deleteTask(b.id, undefined)
-    await service.purgeTask(a.id)
-    expect(service.exportData().events.some(e => e.taskId === a.id)).toBe(false)
-    expect(await service.emptyTrash()).toBe(1)
-    expect(service.listTrash()).toHaveLength(0)
-  })
-
-  it('purges tasks older than the retention period', async () => {
-    const board = await service.createBoard({ title: 'Casa' })
-    const old = await service.createTask(board.id, { title: 'Vieja' })
-    const recent = await service.createTask(board.id, { title: 'Reciente' })
-    await service.deleteTask(old.id, undefined)
-    tick(25 * 86_400_000)
-    await service.deleteTask(recent.id, undefined)
-    tick(10 * 86_400_000)
-
-    expect(await service.purgeExpired(30)).toBe(1)
-    expect(service.listTrash().map(item => item.task.title)).toEqual(['Reciente'])
+    await rejects(service.deleteTask(task.id, 5), 412, 'version_mismatch')
+    await service.deleteTask(task.id, 1)
+    await rejects(service.deleteTask(task.id, undefined), 404, 'task_not_found')
   })
 })
 
@@ -284,7 +238,7 @@ describe('import and export', () => {
     const exported = service.exportData()
     exported.boards = []
     await rejects(service.importData(exported), 400, 'invalid_import')
-    await rejects(service.importData({ schemaVersion: 1 }), 400, 'invalid_import')
+    await rejects(service.importData({ schemaVersion: 2 }), 400, 'invalid_import')
   })
 })
 

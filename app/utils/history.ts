@@ -5,8 +5,6 @@ export function describeEvent(event: TaskEvent): string {
   switch (event.type) {
     case 'created': return 'Creada'
     case 'moved': return `Movida de ${STATUS_NAMES[event.from!]} a ${STATUS_NAMES[event.to!]}`
-    case 'deleted': return 'Enviada a la papelera'
-    case 'restored': return 'Restaurada'
     case 'edited': {
       const parts: string[] = []
       const changes = event.changes ?? {}

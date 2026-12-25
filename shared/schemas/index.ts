@@ -35,7 +35,6 @@ export const boardSchema = z.object({
   title: text(LIMITS.boardTitle),
   createdAt: dateSchema,
   updatedAt: dateSchema,
-  archivedAt: dateSchema.nullable(),
   version: z.number().int().positive(),
 })
 export type Board = z.infer<typeof boardSchema>
@@ -51,7 +50,6 @@ export const taskSchema = z.object({
   createdAt: dateSchema,
   updatedAt: dateSchema,
   statusChangedAt: dateSchema,
-  deletedAt: dateSchema.nullable(),
   version: z.number().int().positive(),
 })
 export type Task = z.infer<typeof taskSchema>
@@ -70,7 +68,7 @@ export const personSchema = z.object({
 })
 export type Person = z.infer<typeof personSchema>
 
-export const EVENT_TYPES = ['created', 'moved', 'edited', 'deleted', 'restored'] as const
+export const EVENT_TYPES = ['created', 'moved', 'edited'] as const
 export const eventTypeSchema = z.enum(EVENT_TYPES)
 export type EventType = z.infer<typeof eventTypeSchema>
 
@@ -96,7 +94,7 @@ export const taskEventSchema = z.object({
 })
 export type TaskEvent = z.infer<typeof taskEventSchema>
 
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
 export const dataSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
@@ -117,7 +115,6 @@ export type BoardCreate = z.infer<typeof boardCreateSchema>
 
 export const boardUpdateSchema = z.object({
   title: text(LIMITS.boardTitle).optional(),
-  archived: z.boolean().optional(),
 })
 export type BoardUpdate = z.infer<typeof boardUpdateSchema>
 
@@ -145,11 +142,6 @@ export const taskMoveSchema = z.object({
   afterId: idSchema.optional(),
 })
 export type TaskMove = z.infer<typeof taskMoveSchema>
-
-export const taskRestoreSchema = z.object({
-  boardId: idSchema.optional(),
-})
-export type TaskRestore = z.infer<typeof taskRestoreSchema>
 
 export const labelCreateSchema = z.object({
   name: text(LIMITS.labelName),
@@ -181,11 +173,6 @@ export type TaskMoveResult = {
   positions?: Record<string, number>
 }
 
-export type TrashItem = {
-  task: Task
-  board: Pick<Board, 'id' | 'title' | 'archivedAt'>
-}
-
 export type Changes = {
   revision: string
   changed: boolean
@@ -200,11 +187,6 @@ export const ERROR_CODES = [
   'task_not_found',
   'label_not_found',
   'person_not_found',
-  'board_archived',
-  'board_not_archived',
-  'task_deleted',
-  'task_not_deleted',
-  'restore_target_required',
   'label_name_taken',
   'invalid_neighbor',
   'version_mismatch',

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { VueDraggable, type SortableEvent } from 'vue-draggable-plus'
-import type { Label, Person, Status, Task } from '#shared/schemas'
+import { LIMITS, type Label, type Person, type Status, type Task } from '#shared/schemas'
 
 const props = defineProps<{
   status: Status
@@ -54,11 +54,7 @@ async function quickAdd() {
       :id="`column-${status}`"
       class="column-title"
     >
-      <span
-        class="emoji"
-        aria-hidden="true"
-      >{{ STATUS_EMOJI[status] }}</span>
-      {{ STATUS_NAMES[status] }}
+      <span class="column-name">{{ STATUS_NAMES[status] }}</span>
       <span class="count">{{ tasks.length }}</span>
     </h2>
 
@@ -121,16 +117,37 @@ async function quickAdd() {
       <input
         id="quick-add"
         v-model="newTitle"
-        class="input"
-        maxlength="200"
-        placeholder="＋ Añadir tarea"
+        class="quick-input"
+        :maxlength="LIMITS.taskTitle"
+        placeholder="Añadir tarea"
+        autocomplete="off"
         enterkeyhint="done"
       >
+      <button
+        type="submit"
+        class="quick-button"
+        aria-label="Añadir la tarea"
+        :disabled="!newTitle.trim()"
+        @pointerdown.prevent
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="24"
+          height="24"
+          aria-hidden="true"
+        ><path
+          d="M12 5v14M5 12h14"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linecap="round"
+        /></svg>
+      </button>
     </form>
 
     <button
       v-if="isDone"
-      class="btn btn-ghost more"
+      type="button"
+      class="more"
       @click="store.toggleAllDone"
     >
       {{ store.showAllDone.value ? `Ver solo los últimos ${DONE_DAYS} días` : 'Ver todas las terminadas' }}
@@ -139,68 +156,123 @@ async function quickAdd() {
 </template>
 
 <style scoped>
+/*
+ * A column is a stack of rows from edge to edge, as in the shopping list:
+ * it opens with a row in its own tint, with the name in small capitals and
+ * the count in a circle, and the cards follow, split by a line.
+ */
 .column {
-  --col-bg: var(--column);
-  --col-edge: var(--border);
+  --col-bg: var(--surface-2);
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
   min-width: 0;
-  padding: 0.6rem;
-  background: var(--col-bg);
-  border-radius: 20px;
-  border-top: 5px solid var(--col-edge);
+  background: var(--bg);
 }
-.status-TODO { --col-bg: var(--todo-bg); --col-edge: var(--todo-edge); }
-.status-IN_PROGRESS { --col-bg: var(--doing-bg); --col-edge: var(--doing-edge); }
-.status-DONE { --col-bg: var(--done-bg); --col-edge: var(--done-edge); }
+.status-TODO { --col-bg: var(--todo-bg); }
+.status-IN_PROGRESS { --col-bg: var(--doing-bg); }
+.status-DONE { --col-bg: var(--done-bg); }
 .column-title {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.25rem 0.4rem;
-  font-size: 1.05rem;
-}
-.emoji { font-size: 1.2rem; }
-.count {
-  margin-left: auto;
-  min-width: 1.75rem;
-  text-align: center;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  margin: 0;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--col-bg);
+  color: var(--text-muted);
   font-size: 0.8rem;
   font-weight: 800;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
+.count {
+  display: grid;
+  place-items: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+}
+.status-DONE .count { background: var(--border-strong); color: var(--surface); }
 .cards {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
   min-height: 3.5rem;
-  flex: 1;
 }
 .empty-column {
   margin: -3.5rem 0 0;
   min-height: 3.5rem;
   display: grid;
   place-items: center;
-  padding: 0 0.5rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--border);
   text-align: center;
   color: var(--text-muted);
   font-size: 0.9rem;
   pointer-events: none;
 }
-.quick-add .input {
-  background: color-mix(in srgb, var(--surface) 50%, transparent);
-  border: 2px dashed var(--col-edge);
-  font-weight: 600;
+
+/* Adding: the name and a purple + as one more row of cells. */
+.quick-add {
+  display: flex;
+  height: 3.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
-.quick-add .input::placeholder { color: var(--text-muted); }
-.quick-add .input:focus { background: var(--surface); border-style: solid; }
-.more { font-size: 0.875rem; color: var(--text-muted); }
-:deep(.ghost) { opacity: 0.35; border-style: dashed; }
-:deep(.chosen) { box-shadow: 0 0 0 3px var(--accent); }
+.quick-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 1.05rem;
+}
+.quick-input::placeholder { color: var(--text-muted); }
+/* The outline goes inside, as there is no room around the cell. */
+.quick-input:focus-visible { outline-offset: -3px; }
+.quick-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--brand);
+  color: #fff;
+  cursor: pointer;
+}
+.quick-button:hover { filter: brightness(1.06); }
+.quick-button:active:not(:disabled) { filter: brightness(0.9); }
+.quick-button:disabled { opacity: 0.45; filter: none; cursor: default; }
+
+.more {
+  min-height: 3.25rem;
+  padding: 0 1rem;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.more:active { background: var(--border); }
+
+/* Dragging: a faded gap where it will land, and the copy under the finger. */
+:deep(.ghost) { opacity: 0.35; }
+:deep(.chosen) { box-shadow: inset 0 0 0 2px var(--accent); }
 /*
  * The copy that follows the pointer is positioned with an inline transform on
  * every move: nothing else may transform, transition or animate it, or it
