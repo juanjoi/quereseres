@@ -45,7 +45,27 @@ function clearFilters() {
   store.filters.personIds.splice(0)
 }
 
-// On phones, dropping a card on a column tab moves it there (RNF-01).
+// On phones the columns sit side by side in a strip that is swiped (RNF-01):
+// the one in sight is the active one, and the dots scroll to the others.
+const scroller = ref<HTMLElement>()
+
+function onSwipe() {
+  const el = scroller.value
+  if (!el || !el.clientWidth) return
+  const index = Math.round(el.scrollLeft / el.clientWidth)
+  const status = STATUSES[Math.min(Math.max(index, 0), STATUSES.length - 1)]!
+  if (status !== activeTab.value) activeTab.value = status
+}
+
+function showColumn(status: Status) {
+  const el = scroller.value
+  activeTab.value = status
+  if (!el) return
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  el.scrollTo({ left: STATUSES.indexOf(status) * el.clientWidth, behavior: reduce ? 'auto' : 'smooth' })
+}
+
+// While dragging on a phone, dropping a card on a column cell moves it there.
 const sinks = reactive<Record<Status, Task[]>>({ TODO: [], IN_PROGRESS: [], DONE: [] })
 
 function dropOnTab(status: Status, event: SortableEvent) {
@@ -104,38 +124,62 @@ function dropOnTab(status: Status, event: SortableEvent) {
       :class="{ filterable }"
     >
       <!--
-        The column heads: on phones, a sticky row of three cells to choose the
-        column; the filter cell goes at its right end. On wider screens the
-        columns head themselves and the filter cell sits over the last one.
+        The column heads. On phones, one sticky row: the name of the column in
+        sight, its count and a dot per column (RNF-01), with the filter cell at
+        the right end; while a card is dragged, it turns into three cells to
+        drop it on another column. On wider screens the columns head
+        themselves and only the filter cell shows, over the last one.
       -->
-      <div class="heads">
-        <div
-          class="tabs"
-          role="tablist"
-          aria-label="Columnas"
-        >
-          <VueDraggable
-            v-for="status in STATUSES"
-            :key="status"
-            v-model="sinks[status]"
-            class="tab-sink"
-            draggable=".sink-item"
-            :group="{ name: 'tasks', pull: false, put: true }"
-            :sort="false"
-            :disabled="store.readonlyBoard.value"
-            @add="dropOnTab(status, $event)"
+      <div
+        class="heads"
+        :class="`status-${activeTab}`"
+      >
+        <div class="column-row">
+          <div
+            v-show="!store.dragging.value"
+            class="column-now"
           >
-            <button
-              role="tab"
-              class="tab"
-              :class="`status-${status}`"
-              :aria-selected="activeTab === status"
-              @click="activeTab = status"
+            <span
+              class="column-now-name"
+              aria-live="polite"
+            >{{ STATUS_NAMES[activeTab] }}</span>
+            <span class="count">{{ store.columns.value[activeTab].length }}</span>
+            <span
+              class="dots"
+              role="tablist"
+              aria-label="Columnas"
             >
-              <span class="tab-name">{{ STATUS_NAMES[status] }}</span>
-              <span class="count">{{ store.columns.value[status].length }}</span>
-            </button>
-          </VueDraggable>
+              <button
+                v-for="status in STATUSES"
+                :key="status"
+                type="button"
+                role="tab"
+                class="dot"
+                :aria-selected="activeTab === status"
+                :aria-label="`${STATUS_NAMES[status]}, ${store.columns.value[status].length}`"
+                @click="showColumn(status)"
+              ><span /></button>
+            </span>
+          </div>
+          <div
+            v-show="store.dragging.value"
+            class="sinks"
+          >
+            <VueDraggable
+              v-for="status in STATUSES"
+              :key="status"
+              v-model="sinks[status]"
+              class="sink"
+              :class="`status-${status}`"
+              draggable=".sink-item"
+              :group="{ name: 'tasks', pull: false, put: true }"
+              :sort="false"
+              :disabled="store.readonlyBoard.value"
+              @add="dropOnTab(status, $event)"
+            >
+              <span class="sink-name">{{ STATUS_NAMES[status] }}</span>
+            </VueDraggable>
+          </div>
         </div>
         <FilterButton
           v-if="filterable"
@@ -143,7 +187,11 @@ function dropOnTab(status: Status, event: SortableEvent) {
         />
       </div>
 
-      <div class="columns">
+      <div
+        ref="scroller"
+        class="columns"
+        @scroll.passive="onSwipe"
+      >
         <KanbanColumn
           v-for="status in STATUSES"
           :key="status"
@@ -215,7 +263,7 @@ function dropOnTab(status: Status, event: SortableEvent) {
   height: calc(3.25rem - 1px);
 }
 .filterable :deep(.status-DONE .column-title) { padding-right: calc(3.25rem + 1rem); }
-.tabs { display: none; }
+.column-row { display: none; }
 /* Three columns side by side, edge to edge, split by a line. */
 .columns {
   flex: 1;
@@ -225,84 +273,122 @@ function dropOnTab(status: Status, event: SortableEvent) {
 }
 .columns > * + * { border-left: 1px solid var(--border); }
 
-/* Phones in portrait: one column at a time, chosen with the row of cells. */
+/* Phones in portrait: one column in sight, swiped sideways to the others. */
 @media (max-width: 720px) {
-  /* Phones: the heads become the sticky row, with the filter cell at its right end. */
   .heads {
+    --row-bg: var(--surface-2);
     position: sticky;
     top: var(--top-height);
     right: auto;
     z-index: 10;
     display: flex;
-    height: auto;
+    height: 3.25rem;
     border-bottom: 1px solid var(--border);
-    background: var(--surface);
+    background: var(--row-bg);
+    transition: background-color 0.3s ease;
   }
-  .tabs {
+  .heads.status-TODO { --row-bg: var(--todo-bg); }
+  .heads.status-IN_PROGRESS { --row-bg: var(--doing-bg); }
+  .heads.status-DONE { --row-bg: var(--done-bg); }
+  .filter-slot { height: 100%; }
+
+  /* The row that opens the column in sight, like the column heads on wide screens. */
+  .column-row { flex: 1; min-width: 0; display: flex; }
+  .column-now {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 0 0 1rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .column-now-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .count {
+    flex: none;
+    display: grid;
+    place-items: center;
+    min-width: 1.4rem;
+    height: 1.4rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-size: 0.75rem;
+    letter-spacing: 0;
+  }
+  .status-DONE .count { background: var(--border-strong); color: var(--surface); }
+  /* A dot per column; each one is a 44 px target, drawn small. */
+  .dots { display: flex; margin-left: auto; height: 100%; }
+  .dot {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .dots .dot:last-child { width: 2.25rem; padding-right: 0.5rem; }
+  .dot span {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--border-strong);
+    transition: transform 0.2s ease, background-color 0.2s ease;
+  }
+  .dot[aria-selected="true"] span { background: var(--brand); transform: scale(1.35); }
+
+  /* While dragging: three cells to drop the card on another column. */
+  .sinks {
     flex: 1;
     min-width: 0;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: var(--surface);
   }
-  .filter-slot { height: auto; }
-  .tab-sink { display: grid; }
-  .tab-sink + .tab-sink { border-left: 1px solid var(--border); }
-  .tab-sink > :not(.tab) { display: none; }
-  .tab {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    min-height: 3.25rem;
-    padding: 0 0.3rem;
-    border: 0;
-    background: none;
-    color: var(--text-muted);
-    font-size: 0.75rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease;
-  }
-  .tab { min-width: 0; overflow: hidden; }
-  .tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .tab:active { background: var(--surface-2); }
-  /* The open one takes the tint of its column and the line under it. */
-  .tab[aria-selected="true"] { color: var(--text); }
-  .tab.status-TODO[aria-selected="true"] { background: var(--todo-bg); }
-  .tab.status-IN_PROGRESS[aria-selected="true"] { background: var(--doing-bg); }
-  .tab.status-DONE[aria-selected="true"] { background: var(--done-bg); }
-  .tab[aria-selected="true"]::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0 0;
-    height: 3px;
-    background: var(--brand);
-  }
-  .tab-sink:has(.ghost) .tab, .tab-sink.sortable-over .tab { box-shadow: inset 0 0 0 3px var(--accent); }
-  .count {
+  .sink {
     display: grid;
     place-items: center;
-    min-width: 1.3rem;
-    height: 1.3rem;
+    min-width: 0;
     padding: 0 0.3rem;
-    border-radius: 999px;
-    background: var(--border-strong);
-    color: var(--surface);
+    color: var(--text-muted);
     font-size: 0.72rem;
-    letter-spacing: 0;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    overflow: hidden;
   }
-  .tab[aria-selected="true"] .count { background: var(--accent); color: var(--accent-text); }
-  .columns { grid-template-columns: 1fr; }
+  .sink + .sink { border-left: 1px solid var(--border); }
+  .sink.status-TODO { background: var(--todo-bg); }
+  .sink.status-IN_PROGRESS { background: var(--doing-bg); }
+  .sink.status-DONE { background: var(--done-bg); }
+  .sink-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The dragged copy is not shown inside the cell: the cell lights up instead. */
+  .sink > :not(.sink-name) { display: none; }
+  .sink:has(.ghost), .sink.sortable-over { box-shadow: inset 0 0 0 3px var(--accent); color: var(--text); }
+
+  /* The strip: each column as wide as the screen, snapping into place. */
+  .columns {
+    display: flex;
+    align-items: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .columns::-webkit-scrollbar { display: none; }
+  .columns > * {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
   .columns > * + * { border-left: 0; }
-  .columns > :not(.active) { display: none; }
   .columns :deep(.column-title) { display: none; }
-}
-/* Small phones: tighter letters, so the three names and the filter cell fit. */
-@media (max-width: 420px) {
-  .tab { gap: 0.3rem; padding: 0 0.2rem; font-size: 0.7rem; letter-spacing: 0.02em; }
 }
 </style>

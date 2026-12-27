@@ -28,7 +28,7 @@ services:
       - proxy
 
   quereseres:
-    image: ghcr.io/juanjoi/quereseres:${QUERESERES_VERSION:-2.0.0}
+    image: ghcr.io/juanjoi/quereseres:${QUERESERES_VERSION:-2.1.0}
     restart: unless-stopped
     environment:
       - TZ=${TZ:-UTC}

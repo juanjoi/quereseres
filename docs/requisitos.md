@@ -37,7 +37,7 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
 - **RF-13** Una tarea cambia de estado arrastrando su tarjeta a otra columna. El flujo normal es *Por hacer* → *En curso* → *Hecho*.
 - **RF-14** También se puede mover hacia atrás, por ejemplo para reabrir una tarea hecha, y saltar columnas. Cada movimiento queda en el historial.
 - **RF-15** En *Por hacer* y *En curso*, las tarjetas se pueden reordenar arrastrando para marcar prioridad. El orden se guarda. Una tarea que llega a estas columnas sin arrastrarla se pone al final.
-- **RF-16** Alternativa al arrastre: con el foco en una tarjeta, Alt + flechas la llevan a la columna de al lado o la suben y bajan en la suya. Necesario para usarla con teclado o lector de pantalla. En un móvil pequeño se arrastra a la pestaña de otra columna.
+- **RF-16** Alternativa al arrastre: con el foco en una tarjeta, Alt + flechas la llevan a la columna de al lado o la suben y bajan en la suya. Necesario para usarla con teclado o lector de pantalla. En un móvil pequeño, al arrastrar una tarjeta, la fila de la columna se convierte en tres celdas donde soltarla en otra columna.
 - **RF-17** La tarjeta muestra el título, las etiquetas con su color y las personas asignadas (iniciales o avatar con color).
 - **RF-18** La columna *Hecho* se ordena por fecha de llegada, la más reciente arriba. Como crece sin parar, por defecto muestra las tareas terminadas en los últimos 14 días y un enlace para ver el resto.
 
@@ -77,7 +77,7 @@ En el código y la API se usan sus nombres en inglés, recogidos en el [glosario
 ### Interfaz
 
 - **RNF-01** Se adapta a móvil, tablet y ordenador:
-  - **Móvil en vertical:** una columna a la vez, con pestañas o deslizando de lado para cambiar. Arrastrar una tarjeta al borde o sobre la pestaña de otra columna la cambia.
+  - **Móvil en vertical:** una columna a la vez, deslizando de lado para cambiar. Arriba, una fila con el nombre de la columna, su contador y un punto por columna, que también lleva a ella. Al arrastrar una tarjeta, esa fila muestra las tres columnas para soltarla en otra.
   - **Tablet y ordenador:** las tres columnas a la vez.
   - La lista de paneles se desplaza en horizontal o se pliega en un selector cuando no cabe.
 - **RNF-02** El arrastre funciona con dedo, ratón y lápiz. En pantallas táctiles se coge la tarjeta con una pulsación larga, para no confundir el arrastre con desplazar la página. Desplaza la columna sola al acercar la tarjeta a un borde.
